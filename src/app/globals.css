@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  --color-plum-950: #22071b;
+  --color-plum-900: #330c29;
+  --color-plum-800: #451236;
+  --color-plum-700: #5c1a48;
+  --color-plum-600: #74255c;
+  --color-gold-600: #b8862f;
+  --color-gold-500: #d4a64a;
+  --color-gold-400: #e6bd5f;
+  --color-gold-300: #f3cf78;
+  --color-gold-100: #f9ecc9;
+  --color-cream-50: #fdf9f3;
+  --color-cream-100: #faf3e9;
+  --color-cream-200: #f2e6d6;
+  --color-ink: #2a0b22;
+
+  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-jost), "Jost", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-cream-100 font-sans text-ink antialiased;
+  }
+  ::selection {
+    @apply bg-gold-300 text-plum-950;
+  }
+}
+
+@layer components {
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gold-300 px-6 py-3 text-sm font-medium text-plum-950 shadow-[0_6px_20px_-8px_rgba(243,207,120,0.7)] transition hover:bg-gold-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300;
+  }
+  .btn-outline-light {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-cream-100/70 px-6 py-3 text-sm font-medium text-cream-50 transition hover:border-gold-300 hover:text-gold-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300;
+  }
+  .btn-plum {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-plum-800 px-6 py-3 text-sm font-medium text-cream-50 transition hover:bg-plum-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum-700;
+  }
+  .eyebrow {
+    @apply flex items-center gap-3 text-[0.72rem] font-medium tracking-[0.28em] text-gold-600 uppercase;
+  }
+  .eyebrow::before,
+  .eyebrow::after {
+    content: "";
+    @apply h-px w-8 bg-current opacity-70;
+  }
+  .eyebrow-start::before {
+    @apply hidden;
+  }
+  .eyebrow-start::after {
+    @apply w-14;
+  }
+  .heading-display {
+    @apply font-display font-semibold leading-[1.05] tracking-[-0.01em];
+  }
+  .field {
+    @apply w-full rounded-xl border border-plum-900/15 bg-white/80 px-4 py-3 text-[0.95rem] text-ink placeholder:text-ink/40 transition outline-none focus:border-gold-500 focus:ring-3 focus:ring-gold-300/40;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-medium tracking-wide text-ink/70 uppercase;
+  }
+}
