@@ -33,7 +33,7 @@ export function SiteFooter() {
                 key={label}
                 href={href}
                 aria-label={label}
-                className="grid h-10 w-10 place-items-center rounded-lg border border-gold-500/60 text-gold-400 transition hover:bg-gold-400 hover:text-plum-950"
+                className="grid h-11 w-11 place-items-center rounded-lg border border-gold-500/60 text-gold-400 transition hover:bg-gold-400 hover:text-plum-950"
               >
                 <Icon className="h-[18px] w-[18px]" />
               </a>
@@ -98,7 +98,7 @@ function FooterList({ title, children }: { title: string; children: React.ReactN
 function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <li>
-      <Link href={href} className="group inline-flex items-center gap-1.5 hover:text-gold-300">
+      <Link href={href} className="group inline-flex min-h-8 items-center gap-1.5 hover:text-gold-300">
         <ChevronRight className="h-3.5 w-3.5 text-gold-500 transition group-hover:translate-x-0.5" />
         {children}
       </Link>

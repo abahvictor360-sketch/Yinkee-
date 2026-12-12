@@ -42,14 +42,14 @@ export function Gallery() {
             <p className="eyebrow justify-center lg:justify-start">Our gallery</p>
             <h2 className="heading-display mt-4 text-4xl text-plum-900 sm:text-5xl">A glimpse of our celebrations</h2>
           </div>
-          <div className="flex flex-wrap justify-center gap-2" role="tablist" aria-label="Filter gallery">
+          <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Filter gallery">
             {filters.map((f) => (
               <button
                 key={f}
-                role="tab"
-                aria-selected={active === f}
+                type="button"
+                aria-pressed={active === f}
                 onClick={() => setActive(f)}
-                className={`rounded-full border px-4 py-1.5 text-sm transition ${
+                className={`min-h-11 rounded-full border px-5 text-sm transition ${
                   active === f
                     ? "border-plum-900 bg-plum-900 text-cream-50"
                     : "border-plum-900/30 text-plum-900 hover:border-plum-900"
@@ -61,7 +61,7 @@ export function Gallery() {
           </div>
         </div>
 
-        <ul className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <ul aria-live="polite" className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {shown.map((p, i) => (
             <li
               key={p.alt}

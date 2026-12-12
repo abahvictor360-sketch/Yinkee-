@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { CheckCircle2, Loader2, Mail, Phone } from "lucide-react";
 import { requestQuote, type BookState } from "@/app/actions/book";
 import { bookingEventTypes, bookingServices, site } from "@/lib/site";
@@ -11,6 +11,20 @@ const initial: BookState = { status: "idle" };
 export function Book() {
   const [state, action, pending] = useActionState(requestQuote, initial);
   const err = state.status === "error" ? state.fields ?? {} : {};
+  const v = state.status === "error" ? state.values : undefined;
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // After a failed submit, move focus to the first invalid field, or to the message.
+  useEffect(() => {
+    if (state.status !== "error") return;
+    const target =
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+      formRef.current?.querySelector<HTMLElement>("#book-error");
+    target?.focus();
+  }, [state]);
+
+  const a11y = (name: string) =>
+    err[name] ? { "aria-invalid": true as const, "aria-describedby": `${name}-error` } : {};
 
   return (
     <section id="book" className="bg-cream-100 py-20 sm:py-28">
@@ -29,8 +43,8 @@ export function Book() {
               <a href={`tel:${site.phoneIntl}`} className="group flex items-center gap-4">
                 <span className="grid h-12 w-12 place-items-center rounded-full bg-plum-900 text-gold-300"><Phone className="h-5 w-5" /></span>
                 <span>
-                  <span className="block text-xs tracking-wide text-ink/55 uppercase">Call</span>
-                  <span className="text-lg text-plum-900 group-hover:text-gold-600">{site.phone}</span>
+                  <span className="block text-xs tracking-wide text-ink/65 uppercase">Call</span>
+                  <span className="text-lg text-plum-900 group-hover:text-gold-700">{site.phone}</span>
                 </span>
               </a>
             </li>
@@ -38,8 +52,8 @@ export function Book() {
               <a href={site.whatsapp} className="group flex items-center gap-4">
                 <span className="grid h-12 w-12 place-items-center rounded-full bg-plum-900 text-gold-300"><WhatsAppIcon className="h-5 w-5" /></span>
                 <span>
-                  <span className="block text-xs tracking-wide text-ink/55 uppercase">WhatsApp</span>
-                  <span className="text-lg text-plum-900 group-hover:text-gold-600">Chat with a planner</span>
+                  <span className="block text-xs tracking-wide text-ink/65 uppercase">WhatsApp</span>
+                  <span className="text-lg text-plum-900 group-hover:text-gold-700">Chat with a planner</span>
                 </span>
               </a>
             </li>
@@ -47,8 +61,8 @@ export function Book() {
               <a href={`mailto:${site.email}`} className="group flex items-center gap-4">
                 <span className="grid h-12 w-12 place-items-center rounded-full bg-plum-900 text-gold-300"><Mail className="h-5 w-5" /></span>
                 <span>
-                  <span className="block text-xs tracking-wide text-ink/55 uppercase">Email</span>
-                  <span className="text-lg text-plum-900 group-hover:text-gold-600">{site.email}</span>
+                  <span className="block text-xs tracking-wide text-ink/65 uppercase">Email</span>
+                  <span className="text-lg text-plum-900 group-hover:text-gold-700">{site.email}</span>
                 </span>
               </a>
             </li>
@@ -69,32 +83,38 @@ export function Book() {
               </button>
             </div>
           ) : (
-            <form action={action} className="grid gap-5 sm:grid-cols-2" noValidate>
+            <form
+              ref={formRef}
+              key={state.status === "error" ? state.attempt : 0}
+              action={action}
+              className="grid gap-5 sm:grid-cols-2"
+              noValidate
+            >
               <h3 className="heading-display text-3xl text-plum-900 sm:col-span-2">Request a quote</h3>
 
               <input type="text" name="company" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
-              <Field label="Your name" error={err.name}>
-                <input name="name" required autoComplete="name" className="field" placeholder="Blessing Adeyemi" />
+              <Field label="Your name" name="name" error={err.name}>
+                <input name="name" defaultValue={v?.name} {...a11y("name")} required autoComplete="name" className="field" placeholder="Blessing Adeyemi" />
               </Field>
-              <Field label="Phone" error={err.phone}>
-                <input name="phone" type="tel" required autoComplete="tel" className="field" placeholder="0803 000 0000" />
+              <Field label="Phone" name="phone" error={err.phone}>
+                <input name="phone" defaultValue={v?.phone} {...a11y("phone")} type="tel" required autoComplete="tel" className="field" placeholder="0803 000 0000" />
               </Field>
-              <Field label="Event type" error={err.event_type}>
-                <select name="event_type" defaultValue="Wedding" className="field">
+              <Field label="Event type" name="event_type" error={err.event_type}>
+                <select name="event_type" defaultValue={v?.event_type || "Wedding"} {...a11y("event_type")} className="field">
                   {bookingEventTypes.map((t) => (
                     <option key={t}>{t}</option>
                   ))}
                 </select>
               </Field>
-              <Field label="Date" error={err.event_date}>
-                <input name="event_date" type="date" className="field" />
+              <Field label="Date" name="event_date" error={err.event_date}>
+                <input name="event_date" defaultValue={v?.event_date} {...a11y("event_date")} type="date" className="field" />
               </Field>
-              <Field label="Expected guests" error={err.guests}>
-                <input name="guests" type="number" min={1} inputMode="numeric" className="field" placeholder="300" />
+              <Field label="Expected guests" name="guests" error={err.guests}>
+                <input name="guests" defaultValue={v?.guests} {...a11y("guests")} type="number" min={1} inputMode="numeric" className="field" placeholder="300" />
               </Field>
-              <Field label="City">
-                <input name="city" className="field" placeholder="Lagos" />
+              <Field label="City" name="city">
+                <input name="city" defaultValue={v?.city} className="field" placeholder="Lagos" />
               </Field>
 
               <fieldset className="sm:col-span-2">
@@ -102,8 +122,8 @@ export function Book() {
                 <div className="flex flex-wrap gap-2">
                   {bookingServices.map((s, i) => (
                     <label key={s} className="cursor-pointer">
-                      <input type="checkbox" name="services" value={s} defaultChecked={i < 2} className="peer sr-only" />
-                      <span className="inline-block rounded-full border border-plum-900/25 px-4 py-2 text-sm text-plum-900 transition peer-checked:border-plum-900 peer-checked:bg-plum-900 peer-checked:text-cream-50 peer-focus-visible:ring-3 peer-focus-visible:ring-gold-300">
+                      <input type="checkbox" name="services" value={s} defaultChecked={v ? v.services.includes(s) : i < 2} className="peer sr-only" />
+                      <span className="inline-flex min-h-11 items-center rounded-full border border-plum-900/25 px-4 text-sm text-plum-900 transition peer-checked:border-plum-900 peer-checked:bg-plum-900 peer-checked:text-cream-50 peer-focus-visible:ring-3 peer-focus-visible:ring-gold-300">
                         {s}
                       </span>
                     </label>
@@ -111,12 +131,17 @@ export function Book() {
                 </div>
               </fieldset>
 
-              <Field label="Anything else? (optional)" className="sm:col-span-2">
-                <textarea name="message" rows={3} className="field resize-none" placeholder="Venue, colours, timings…" />
+              <Field label="Anything else? (optional)" name="message" className="sm:col-span-2">
+                <textarea name="message" defaultValue={v?.message} rows={3} className="field resize-none" placeholder="Venue, colours, timings…" />
               </Field>
 
               {state.status === "error" && (
-                <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 sm:col-span-2" role="alert">
+                <p
+                  id="book-error"
+                  tabIndex={-1}
+                  className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 outline-none sm:col-span-2"
+                  role="alert"
+                >
                   {state.message}
                 </p>
               )}
@@ -135,11 +160,13 @@ export function Book() {
 
 function Field({
   label,
+  name,
   error,
   className = "",
   children,
 }: {
   label: string;
+  name: string;
   error?: string;
   className?: string;
   children: React.ReactNode;
@@ -148,7 +175,11 @@ function Field({
     <label className={`block ${className}`}>
       <span className="label">{label}</span>
       {children}
-      {error && <span className="mt-1 block text-xs text-red-700">{error}</span>}
+      {error && (
+        <span id={`${name}-error`} className="mt-1 block text-xs text-red-700">
+          {error}
+        </span>
+      )}
     </label>
   );
 }

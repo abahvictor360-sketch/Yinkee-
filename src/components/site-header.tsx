@@ -21,7 +21,11 @@ export function SiteHeader() {
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
-        scrolled || open ? "bg-plum-950/95 shadow-lg shadow-plum-950/30 backdrop-blur" : "bg-transparent"
+        open
+          ? "bg-plum-950/95 backdrop-blur-xl"
+          : scrolled
+            ? "border-b border-white/10 bg-plum-950/65 shadow-[0_8px_32px_-12px_rgba(34,7,27,0.6),inset_0_-1px_0_rgba(243,207,120,0.12)] backdrop-blur-xl backdrop-saturate-150"
+            : "border-b border-transparent bg-transparent"
       }`}
     >
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
@@ -50,7 +54,7 @@ export function SiteHeader() {
 
         <button
           type="button"
-          className="rounded-full p-2 text-cream-50 lg:hidden"
+          className="grid h-11 w-11 place-items-center rounded-full text-cream-50 lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-nav"
           aria-label={open ? "Close menu" : "Open menu"}
@@ -67,7 +71,7 @@ export function SiteHeader() {
               key={item.href}
               href={item.href}
               onClick={() => setOpen(false)}
-              className="block border-b border-cream-50/10 py-3.5 text-cream-50/90 hover:text-gold-300"
+              className="flex min-h-12 items-center border-b border-cream-50/10 text-cream-50/90 hover:text-gold-300"
             >
               {item.label}
             </Link>

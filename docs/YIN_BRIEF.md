@@ -61,3 +61,21 @@ Use the *style* only — layout rhythm, palette, typography. Not the reference c
 
 Notes: stage-floral-chandelier-hero.jpg carries a "Sveloria Studio" watermark at the bottom and naming-baby.jpg has a small studio logo; crop or replace before launch.
 All photos are ~736px wide, so they suit cards and half-width hero panels but will look soft full-bleed on large screens.
+
+## Design skills (installed in `.claude/skills/`)
+
+| Skill | Source | How we use it on YIN |
+|---|---|---|
+| `ui-ux-pro-max` | nextlevelbuilder/ui-ux-pro-max-skill (MIT) | Pre-delivery checklist, UX/accessibility rules, Next.js stack guidance (`python3 scripts/search.py "<query>" --stack nextjs`). Its generated palette (pink) is **not** used: the owner's plum and gold style wins. |
+| `apple-design` | dickwu/apple-design-skill (MIT) | HIG-based review: 4.5:1 contrast on all text (`node scripts/contrast.mjs --fg … --bg …`), 44px touch targets, short motion that respects reduced motion. |
+| `liquid-glass` | haider-nawaz/liquid-glass-skill | SwiftUI-only APIs, so only its principle applies to the web: translucent "glass" belongs on the navigation layer (header), never on content. |
+
+### Rules every page follows
+- Text on cream/white uses `gold-700` (#8c6116), not `gold-600`/`gold-500` (those are ~3:1, decoration only).
+- Muted text on light surfaces is at least `ink/60`; on plum at least `cream-50/65`.
+- Every tap target is at least 44×44px (`min-h-11`, `h-11 w-11`).
+- Forms: visible labels, inline errors linked with `aria-describedby`, `aria-invalid`, focus moves to the first error, and values are kept after a failed submit.
+- Toggle filters use `aria-pressed` buttons, not tabs.
+- `prefers-reduced-motion` turns off smooth scrolling and transitions.
+- Header is the only glass surface: `bg-plum-950/65 backdrop-blur-xl backdrop-saturate-150` once scrolled.
+- No made-up testimonials or reviews; social proof only from real clients.

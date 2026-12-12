@@ -6,6 +6,7 @@
   --color-plum-800: #451236;
   --color-plum-700: #5c1a48;
   --color-plum-600: #74255c;
+  --color-gold-700: #8c6116; /* gold text on light surfaces: >=4.5:1 on cream and white */
   --color-gold-600: #b8862f;
   --color-gold-500: #d4a64a;
   --color-gold-400: #e6bd5f;
@@ -23,6 +24,30 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    /* keep anchored sections clear of the fixed header */
+    scroll-padding-top: 5.5rem;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label:has(> input[type="checkbox"]) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold-400);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
   body {
     @apply bg-cream-100 font-sans text-ink antialiased;
@@ -43,7 +68,7 @@
     @apply inline-flex items-center justify-center gap-2 rounded-full bg-plum-800 px-6 py-3 text-sm font-medium text-cream-50 transition hover:bg-plum-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum-700;
   }
   .eyebrow {
-    @apply flex items-center gap-3 text-[0.72rem] font-medium tracking-[0.28em] text-gold-600 uppercase;
+    @apply flex items-center gap-3 text-[0.75rem] font-medium tracking-[0.28em] text-gold-700 uppercase;
   }
   .eyebrow::before,
   .eyebrow::after {
@@ -60,7 +85,7 @@
     @apply font-display font-semibold leading-[1.05] tracking-[-0.01em];
   }
   .field {
-    @apply w-full rounded-xl border border-plum-900/15 bg-white/80 px-4 py-3 text-[0.95rem] text-ink placeholder:text-ink/40 transition outline-none focus:border-gold-500 focus:ring-3 focus:ring-gold-300/40;
+    @apply w-full rounded-xl border border-plum-900/15 bg-white/80 px-4 py-3 text-[0.95rem] text-ink placeholder:text-ink/60 aria-[invalid=true]:border-red-700 transition outline-none focus:border-gold-500 focus:ring-3 focus:ring-gold-300/40;
   }
   .label {
     @apply mb-1.5 block text-xs font-medium tracking-wide text-ink/70 uppercase;
