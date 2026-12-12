@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Menu, Plus, X } from "lucide-react";
+import { LayoutDashboard, LogIn, Menu, Plus, X } from "lucide-react";
 import { Logo } from "./logo";
 import { nav } from "@/lib/site";
+import { useSignedIn } from "@/lib/client/use-signed-in";
+
+// "My dashboard" sits as a button beside Create event instead of in the menu.
+const menu = nav.filter((item) => item.href !== "/dashboard");
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const signedIn = useSignedIn();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -31,11 +36,10 @@ export function SiteHeader() {
         <Logo />
 
         <nav className="hidden items-center gap-7 lg:flex" aria-label="Main">
-          {nav.map((item) => (
+          {menu.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              prefetch={item.href.startsWith("/dashboard") ? false : undefined}
               className="relative py-2 text-[0.92rem] text-cream-50/90 transition after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-gold-400 after:transition hover:text-gold-300 hover:after:scale-x-100"
             >
               {item.label}
@@ -43,7 +47,8 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="hidden lg:block">
+        <div className="hidden items-center gap-3 lg:flex">
+          <AccountButton signedIn={signedIn} className="btn-outline-light py-2.5" />
           <Link href="/dashboard/new" prefetch={false} className="btn-gold py-2.5">
             <Plus className="h-4 w-4" />
             Create event
@@ -64,23 +69,41 @@ export function SiteHeader() {
 
       {open && (
         <nav id="mobile-nav" className="border-t border-gold-500/20 px-5 pt-2 pb-6 lg:hidden" aria-label="Mobile">
-          {nav.map((item) => (
+          {menu.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              prefetch={item.href.startsWith("/dashboard") ? false : undefined}
               onClick={() => setOpen(false)}
               className="flex min-h-12 items-center border-b border-cream-50/10 text-cream-50/90 hover:text-gold-300"
             >
               {item.label}
             </Link>
           ))}
-          <Link href="/dashboard/new" prefetch={false} onClick={() => setOpen(false)} className="btn-gold mt-5 w-full">
-            <Plus className="h-4 w-4" />
-            Create event
-          </Link>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <AccountButton signedIn={signedIn} className="btn-outline-light w-full" onClick={() => setOpen(false)} />
+            <Link href="/dashboard/new" prefetch={false} onClick={() => setOpen(false)} className="btn-gold w-full">
+              <Plus className="h-4 w-4" />
+              Create event
+            </Link>
+          </div>
         </nav>
       )}
     </header>
+  );
+}
+
+/** "My dashboard" when signed in, "Sign in" when not; nothing until known, so it never flickers. */
+function AccountButton({ signedIn, className, onClick }: { signedIn: boolean | null; className: string; onClick?: () => void }) {
+  if (signedIn === null) return null;
+  return signedIn ? (
+    <Link href="/dashboard" prefetch={false} onClick={onClick} className={className}>
+      <LayoutDashboard className="h-4 w-4" />
+      My dashboard
+    </Link>
+  ) : (
+    <Link href="/login" prefetch={false} onClick={onClick} className={className}>
+      <LogIn className="h-4 w-4" />
+      Sign in
+    </Link>
   );
 }
