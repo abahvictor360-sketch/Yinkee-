@@ -46,6 +46,10 @@ export default function PricingPage() {
               </li>
             ))}
           </ul>
+          <p className="mt-12 text-center text-ink/75">
+            Are you a vendor?{" "}
+            <Link href="/vendors/pricing" className="font-medium text-gold-700 underline">See vendor plans</Link>
+          </p>
         </section>
       </main>
       <SiteFooter />

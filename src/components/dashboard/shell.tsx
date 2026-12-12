@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { CalendarHeart, Heart, LayoutDashboard, LogOut, Plus, ShieldCheck } from "lucide-react";
+import { CalendarHeart, Heart, LayoutDashboard, Store, LogOut, Plus, ShieldCheck } from "lucide-react";
 import { Logo } from "../logo";
 import { signOut } from "@/app/actions/auth";
 import { getCurrentProfile } from "@/lib/auth";
@@ -19,6 +19,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <NavLink href="/dashboard" Icon={CalendarHeart}>My events</NavLink>
           <NavLink href="/dashboard/new" Icon={Plus}>Create your event</NavLink>
           <NavLink href="/dashboard/dates" Icon={Heart}>Date plans</NavLink>
+          <NavLink href="/dashboard/vendor" Icon={Store}>Vendor profile</NavLink>
           <Suspense>
             <AdminLink />
           </Suspense>

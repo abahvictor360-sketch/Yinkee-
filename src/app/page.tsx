@@ -8,6 +8,7 @@ import { Upcoming } from "@/components/home/upcoming";
 import { Services } from "@/components/home/services";
 import { Book } from "@/components/home/book";
 import { PlanDate } from "@/components/home/plan-date";
+import { TopVendors } from "@/components/home/top-vendors";
 
 export default function Home() {
   return (
@@ -20,6 +21,7 @@ export default function Home() {
         <Upcoming />
         <PlanDate />
         <Services />
+        <TopVendors />
         <Gallery />
         <Book />
       </main>

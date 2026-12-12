@@ -9,6 +9,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { confirmContribution } from "@/app/actions/dashboard";
 import { formatDateShort, formatNaira } from "@/lib/format";
 import { DaysToGo } from "./days-to-go";
+import { SuggestedVendors } from "@/components/vendors/suggested-vendors";
 
 export default function EventDashboardPage({ params, searchParams }: PageProps<"/dashboard/events/[id]">) {
   return (
@@ -145,6 +146,8 @@ async function EventDashboard({ params, searchParams }: Pick<PageProps<"/dashboa
           </ul>
         </Panel>
       )}
+
+      <SuggestedVendors city={ev.city} heading="Vendors for your event" />
     </>
   );
 }
