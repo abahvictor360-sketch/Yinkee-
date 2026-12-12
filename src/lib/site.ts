@@ -5,15 +5,15 @@ export const site = {
   phoneIntl: "+2348133618599",
   email: "yinkee025@gmail.com",
   whatsapp: "https://wa.me/2348133618599",
-  city: "Lagos · Abuja · Ibadan · Enugu",
 };
 
+// Navigation labels from the prototype.
 export const nav = [
-  { label: "Home", href: "/" },
   { label: "Events", href: "/#events" },
   { label: "Planning & ushering", href: "/#services" },
-  { label: "Gallery", href: "/#gallery" },
-  { label: "Contact", href: "/#contact" },
+  { label: "Plan & budget", href: "/plan" },
+  { label: "Vendors & venues", href: "/vendors" },
+  { label: "My dashboard", href: "/dashboard" },
 ];
 
 export const eventTypes = [
@@ -24,4 +24,4 @@ export const eventTypes = [
 ];
 
 export const bookingServices = ["Full event planning", "Ushering", "Decor & setup", "Day-of coordination"] as const;
-export const bookingEventTypes = ["Wedding", "Child naming", "Burial", "Birthday", "Thanksgiving", "Other"] as const;
+export const bookingEventTypes = ["Wedding", "Child naming", "Burial", "Birthday", "Other"] as const;

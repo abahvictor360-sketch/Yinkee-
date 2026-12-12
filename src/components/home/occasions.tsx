@@ -1,38 +1,41 @@
 import Image, { type StaticImageData } from "next/image";
-import { Baby, Cake, Flower2, Gem, Sparkles } from "lucide-react";
+import { Baby, Cake, Flower2, Gem } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { SectionHeading } from "./section-heading";
 import couple from "../../../public/images/couple-wedding-portrait.jpg";
 import baby from "../../../public/images/naming-baby.jpg";
 import burial from "../../../public/images/burial-white-casket.jpg";
 import birthday from "../../../public/images/birthday-burgundy-backdrop.jpg";
-import decor from "../../../public/images/stage-floral-arch-sofa.jpg";
 
-const items: { title: string; text: string; img: StaticImageData; alt: string; pos: string; Icon: LucideIcon }[] = [
-  { title: "Weddings", text: "Your story, the trains, aso-ebi colours and the registry", img: couple, alt: "A bride and groom in white, foreheads close", pos: "50% 30%", Icon: Gem },
-  { title: "Child naming", text: "The names, their meanings and the godparents", img: baby, alt: "A baby lying on soft blue fabric", pos: "50% 40%", Icon: Baby },
-  { title: "Burials & memorials", text: "The life story, order of service and condolences", img: burial, alt: "A white casket with a bouquet of white flowers", pos: "50% 55%", Icon: Flower2 },
-  { title: "Birthdays & thanksgivings", text: "Milestones, programme and the guest list", img: birthday, alt: "A burgundy and gold birthday backdrop with candles", pos: "50% 45%", Icon: Cake },
-  { title: "Decor & styling", text: "Stages, florals and tables set in your colours", img: decor, alt: "A floral arch over a cream and gold sofa", pos: "50% 45%", Icon: Sparkles },
+const types: { title: string; img: StaticImageData; pos: string; Icon: LucideIcon }[] = [
+  { title: "Weddings", img: couple, pos: "50% 30%", Icon: Gem },
+  { title: "Child naming", img: baby, pos: "50% 40%", Icon: Baby },
+  { title: "Burials & memorials", img: burial, pos: "50% 55%", Icon: Flower2 },
+  { title: "Birthdays & thanksgivings", img: birthday, pos: "50% 45%", Icon: Cake },
 ];
 
+const index = [
+  { label: "Live countdown to the day", n: "01" },
+  { label: "Story, photos and programme", n: "02" },
+  { label: "One chat for every guest", n: "03" },
+  { label: "Contributions, named or anonymous", n: "04" },
+];
+
+/** The prototype's event-type strip and feature index, as photo cards on plum. */
 export function Occasions() {
   return (
-    <section id="events" className="relative bg-gradient-to-b from-plum-900 to-plum-950 py-20 sm:py-24">
+    <section className="relative bg-gradient-to-b from-plum-950 to-plum-900 pt-6 pb-20 sm:pb-24">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <SectionHeading eyebrow="Our occasions" title="A page for every special occasion" />
-
-        <ul className="mt-14 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-5">
-          {items.map(({ title, text, img, alt, pos, Icon }) => (
-            <li key={title} className="group text-center last:col-span-2 last:mx-auto last:w-1/2 md:last:col-span-1 md:last:w-full">
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 lg:grid-cols-4">
+          {types.map(({ title, img, pos, Icon }) => (
+            <li key={title} className="group text-center">
               <div className="relative">
-                <div className="relative aspect-[4/3.4] overflow-hidden rounded-2xl ring-1 ring-gold-500/20">
+                <div className="relative aspect-[4/3.3] overflow-hidden rounded-2xl ring-1 ring-gold-500/20">
                   <Image
                     src={img}
-                    alt={alt}
+                    alt=""
                     fill
                     placeholder="blur"
-                    sizes="(min-width: 1024px) 18vw, (min-width: 768px) 30vw, 45vw"
+                    sizes="(min-width: 1024px) 22vw, 45vw"
                     className="object-cover transition duration-700 group-hover:scale-105"
                     style={{ objectPosition: pos }}
                   />
@@ -42,11 +45,20 @@ export function Occasions() {
                   <Icon className="h-5 w-5" strokeWidth={1.5} />
                 </span>
               </div>
-              <h3 className="mt-9 font-display text-xl font-semibold text-cream-50">{title}</h3>
-              <p className="mx-auto mt-1.5 max-w-[14rem] text-[0.8rem] leading-relaxed text-cream-50/65">{text}</p>
+              <h2 className="mt-9 font-display text-xl font-semibold text-cream-50 sm:text-2xl">{title}</h2>
             </li>
           ))}
         </ul>
+
+        <ol className="mt-16 grid gap-x-12 border-y border-gold-500/25 py-6 sm:grid-cols-2">
+          {index.map((ix) => (
+            <li key={ix.n} className="flex items-baseline gap-3 py-2.5 text-cream-50/85">
+              <span>{ix.label}</span>
+              <span className="mb-1 flex-1 border-b border-dotted border-gold-500/40" aria-hidden="true" />
+              <span className="font-display text-xl font-semibold text-gold-300">{ix.n}</span>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

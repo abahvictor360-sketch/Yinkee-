@@ -18,12 +18,7 @@ export function Logo({ tone = "light" }: { tone?: "light" | "dark" }) {
         />
         <circle cx="24" cy="9.5" r="1.3" fill="currentColor" />
       </svg>
-      <span className="flex flex-col leading-none">
-        <span className={`font-display text-[1.9rem] font-semibold tracking-[0.12em] ${text}`}>YIN</span>
-        <span className="mt-0.5 text-[0.58rem] font-medium tracking-[0.42em] text-gold-400 uppercase">
-          Events
-        </span>
-      </span>
+      <span className={`font-display text-[1.9rem] leading-none font-semibold tracking-[0.12em] ${text}`}>YIN</span>
     </Link>
   );
 }

@@ -3,6 +3,10 @@
 YIN is the product name. It replaces the "Yinkee Ltd" prototype (`docs/reference/yinkee-prototype.html`).
 We build it page by page and feature by feature, backed by Supabase and deployed on Vercel.
 
+## Copy rule
+
+All page text comes word for word from the prototype (`docs/reference/yinkee-prototype.html`), with "Yinkee" renamed to "YIN". Only the design changes. Exceptions the owner asked for: the header button reads "Create event".
+
 ## What the prototype does (features to rebuild)
 
 | Screen | Purpose |

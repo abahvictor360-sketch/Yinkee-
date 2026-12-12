@@ -30,14 +30,12 @@ export function SiteHeader() {
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
         <Logo />
 
-        <nav className="hidden items-center gap-8 lg:flex" aria-label="Main">
-          {nav.map((item, i) => (
+        <nav className="hidden items-center gap-7 lg:flex" aria-label="Main">
+          {nav.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`relative py-2 text-[0.92rem] text-cream-50/90 transition hover:text-gold-300 ${
-                i === 0 ? "text-gold-300 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-gold-400" : ""
-              }`}
+              className="relative py-2 text-[0.92rem] text-cream-50/90 transition after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-gold-400 after:transition hover:text-gold-300 hover:after:scale-x-100"
             >
               {item.label}
             </Link>

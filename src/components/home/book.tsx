@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { CheckCircle2, Loader2, Mail, Phone } from "lucide-react";
 import { requestQuote, type BookState } from "@/app/actions/book";
 import { bookingEventTypes, bookingServices, site } from "@/lib/site";
@@ -30,40 +31,37 @@ export function Book() {
     <section id="book" className="bg-cream-100 py-20 sm:py-28">
       <div className="mx-auto grid max-w-7xl gap-14 px-5 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
         <div>
-          <p className="eyebrow eyebrow-start">Book YIN</p>
-          <h2 className="heading-display mt-5 text-4xl text-plum-900 sm:text-5xl">
-            Tell us about your event
-          </h2>
+          <span className="block h-px w-14 bg-gold-600" aria-hidden="true" />
+          <h2 className="heading-display mt-5 text-4xl text-plum-900 sm:text-5xl">Book YIN for your event</h2>
           <p className="mt-6 max-w-md leading-relaxed text-ink/75">
-            Send the details and a planner will call you back within one working day, or reach us directly.
+            Send the details and a planner will call you back, or reach us directly.
+          </p>
+          <p className="mt-3 max-w-md leading-relaxed text-ink/75">
+            Not sure what it will cost? Try the{" "}
+            <Link href="/plan" className="font-medium text-gold-700 underline underline-offset-4 hover:text-plum-900">
+              budget planner
+            </Link>
+            .
           </p>
 
-          <ul className="mt-10 space-y-5">
+          <ul className="mt-10 space-y-4">
+            {/* order as in the prototype: phone, email, WhatsApp */}
             <li>
               <a href={`tel:${site.phoneIntl}`} className="group flex items-center gap-4">
                 <span className="grid h-12 w-12 place-items-center rounded-full bg-plum-900 text-gold-300"><Phone className="h-5 w-5" /></span>
-                <span>
-                  <span className="block text-xs tracking-wide text-ink/65 uppercase">Call</span>
-                  <span className="text-lg text-plum-900 group-hover:text-gold-700">{site.phone}</span>
-                </span>
-              </a>
-            </li>
-            <li>
-              <a href={site.whatsapp} className="group flex items-center gap-4">
-                <span className="grid h-12 w-12 place-items-center rounded-full bg-plum-900 text-gold-300"><WhatsAppIcon className="h-5 w-5" /></span>
-                <span>
-                  <span className="block text-xs tracking-wide text-ink/65 uppercase">WhatsApp</span>
-                  <span className="text-lg text-plum-900 group-hover:text-gold-700">Chat with a planner</span>
-                </span>
+                <span className="text-lg text-plum-900 group-hover:text-gold-700">{site.phone}</span>
               </a>
             </li>
             <li>
               <a href={`mailto:${site.email}`} className="group flex items-center gap-4">
                 <span className="grid h-12 w-12 place-items-center rounded-full bg-plum-900 text-gold-300"><Mail className="h-5 w-5" /></span>
-                <span>
-                  <span className="block text-xs tracking-wide text-ink/65 uppercase">Email</span>
-                  <span className="text-lg text-plum-900 group-hover:text-gold-700">{site.email}</span>
-                </span>
+                <span className="text-lg text-plum-900 group-hover:text-gold-700">{site.email}</span>
+              </a>
+            </li>
+            <li>
+              <a href={site.whatsapp} className="group flex items-center gap-4">
+                <span className="grid h-12 w-12 place-items-center rounded-full bg-plum-900 text-gold-300"><WhatsAppIcon className="h-5 w-5" /></span>
+                <span className="text-lg text-plum-900 group-hover:text-gold-700">Chat on WhatsApp</span>
               </a>
             </li>
           </ul>
@@ -75,8 +73,8 @@ export function Book() {
               <CheckCircle2 className="h-14 w-14 text-gold-500" strokeWidth={1.3} />
               <h3 className="heading-display mt-5 text-3xl text-plum-900">Request received</h3>
               <p className="mt-3 max-w-sm text-ink/70">
-                A YIN planner will call {state.phone || "you"} within one working day to talk through your{" "}
-                {state.eventType.toLowerCase() || "event"}.
+                A YIN planner will call {state.phone} within one working day to talk through your{" "}
+                {state.eventType.toLowerCase()}.
               </p>
               <button type="button" onClick={() => window.location.reload()} className="btn-plum mt-8">
                 Send another request
@@ -95,10 +93,10 @@ export function Book() {
               <input type="text" name="company" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
               <Field label="Your name" name="name" error={err.name}>
-                <input name="name" defaultValue={v?.name} {...a11y("name")} required autoComplete="name" className="field" placeholder="Blessing Adeyemi" />
+                <input name="name" defaultValue={v?.name} {...a11y("name")} required autoComplete="name" className="field" />
               </Field>
               <Field label="Phone" name="phone" error={err.phone}>
-                <input name="phone" defaultValue={v?.phone} {...a11y("phone")} type="tel" required autoComplete="tel" className="field" placeholder="0803 000 0000" />
+                <input name="phone" defaultValue={v?.phone} {...a11y("phone")} type="tel" required autoComplete="tel" className="field" />
               </Field>
               <Field label="Event type" name="event_type" error={err.event_type}>
                 <select name="event_type" defaultValue={v?.event_type || "Wedding"} {...a11y("event_type")} className="field">
@@ -111,10 +109,10 @@ export function Book() {
                 <input name="event_date" defaultValue={v?.event_date} {...a11y("event_date")} type="date" className="field" />
               </Field>
               <Field label="Expected guests" name="guests" error={err.guests}>
-                <input name="guests" defaultValue={v?.guests} {...a11y("guests")} type="number" min={1} inputMode="numeric" className="field" placeholder="300" />
+                <input name="guests" defaultValue={v?.guests} {...a11y("guests")} type="number" min={1} inputMode="numeric" className="field" />
               </Field>
               <Field label="City" name="city">
-                <input name="city" defaultValue={v?.city} className="field" placeholder="Lagos" />
+                <input name="city" defaultValue={v?.city} className="field" />
               </Field>
 
               <fieldset className="sm:col-span-2">
@@ -130,10 +128,6 @@ export function Book() {
                   ))}
                 </div>
               </fieldset>
-
-              <Field label="Anything else? (optional)" name="message" className="sm:col-span-2">
-                <textarea name="message" defaultValue={v?.message} rows={3} className="field resize-none" placeholder="Venue, colours, timings…" />
-              </Field>
 
               {state.status === "error" && (
                 <p

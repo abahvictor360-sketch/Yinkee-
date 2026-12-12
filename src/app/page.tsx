@@ -7,7 +7,6 @@ import { Gallery } from "@/components/home/gallery";
 import { Upcoming } from "@/components/home/upcoming";
 import { Services } from "@/components/home/services";
 import { Book } from "@/components/home/book";
-import { CtaBand } from "@/components/home/cta-band";
 
 export default function Home() {
   return (
@@ -15,13 +14,12 @@ export default function Home() {
       <SiteHeader />
       <main>
         <Hero />
-        <About />
         <Occasions />
-        <Gallery />
+        <About />
         <Upcoming />
         <Services />
+        <Gallery />
         <Book />
-        <CtaBand />
       </main>
       <SiteFooter />
     </>

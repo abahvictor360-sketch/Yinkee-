@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { ClipboardList, Flower, Timer, UsersRound } from "lucide-react";
-import glow from "../../../public/images/stage-white-glow.jpg";
+import table from "../../../public/images/reception-red-gold-table.jpg";
 
 export const serviceList = [
   { Icon: ClipboardList, title: "Full event planning", text: "Budget, vendors, timeline and programme, handled from the first meeting until the last guest goes home." },
@@ -17,8 +17,8 @@ export function Services() {
         <div>
           <p className="eyebrow eyebrow-start text-gold-400">Planning & ushering</p>
           <h2 className="heading-display mt-5 text-4xl text-cream-50 sm:text-5xl">
-            YIN on the day.
-            <span className="block text-gold-300 italic">Smooth event, happy guests!</span>
+            YIN on the day
+            <span className="mt-2 block text-gold-300 italic">Smooth event, happy guests!</span>
           </h2>
 
           <ul className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2">
@@ -36,19 +36,22 @@ export function Services() {
           </ul>
         </div>
 
-        <div className="relative">
+        <figure className="relative">
           <div className="absolute -inset-3 rounded-[2.2rem] border border-gold-500/40" aria-hidden="true" />
           <div className="relative aspect-[5/5.4] overflow-hidden rounded-[2rem]">
             <Image
-              src={glow}
-              alt="A white event stage with glowing curved panels, white roses and a tiered cake"
+              src={table}
+              alt=""
               fill
               placeholder="blur"
               sizes="(min-width: 1024px) 45vw, 90vw"
-              className="object-cover"
+              className="object-cover object-[50%_40%]"
             />
           </div>
-        </div>
+          <figcaption className="mt-6 text-center font-display text-lg text-cream-50/80 italic">
+            A YIN table setting.
+          </figcaption>
+        </figure>
       </div>
     </section>
   );
