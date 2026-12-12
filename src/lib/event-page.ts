@@ -53,6 +53,9 @@ export type EventPage = {
   givers: number;
   wall: WallItem[];
   sample: boolean;
+  /** Per-event wording that replaces the type defaults (used by the samples). */
+  copy?: Partial<(typeof pageCopy)[EventType]>;
+  notes?: Record<string, string>;
 };
 
 /** Per-type wording, taken from the prototype's sample events. */
@@ -133,6 +136,8 @@ export const sectionKeys = {
   rsvp: ["RSVP"],
 } as const;
 
+export const copyFor = (ev: Pick<EventPage, "type" | "copy">) => ({ ...pageCopy[ev.type], ...ev.copy });
+
 export const isOn = (ev: Pick<EventPage, "sectionsOff">, key: keyof typeof sectionKeys) =>
   !sectionKeys[key].some((s) => ev.sectionsOff.includes(s));
 
@@ -210,6 +215,7 @@ export const samplePages: EventPage[] = [
       { bank: "Access Bank", name: "Raphael Adeyemi", number: "0987654321" },
     ],
     hasSides: true,
+    notes: { "The bridal train": "Blessing’s ladies, led by the chief bridesmaid." },
     raised: 1180000 + 50000 + 100000 + 25000 + 150000,
     givers: 45,
   },
@@ -256,6 +262,12 @@ export const samplePages: EventPage[] = [
     ],
     accounts: [{ bank: "Zenith Bank", name: "Ngozi Okeke", number: "2034567811" }],
     hasSides: false,
+    copy: {
+      storyTitle: "Her names",
+      giveTitle: "Gifts for Adaeze",
+      giveLine: "Send a gift for Adaeze to the account below. Her parents will thank you personally.",
+    },
+    notes: { Godparents: "Standing with Adaeze and her parents." },
     raised: 220000 + 100000 + 10000 + 50000,
     givers: 17,
   },
@@ -307,6 +319,8 @@ export const samplePages: EventPage[] = [
     ],
     accounts: [{ bank: "First Bank", name: "Kemi Ojo-Bello", number: "3012345678" }],
     hasSides: false,
+    copy: { storyTitle: "His life", msgPh: "May his soul rest in peace…" },
+    notes: { "His children": "Receiving condolences on behalf of the family." },
     raised: 1450000 + 250000 + 50000 + 75000,
     givers: 40,
   },

@@ -93,11 +93,6 @@
 }
 
 /* ─── Public event pages (/e/{slug}) ─────────────────────────────────────── */
-@keyframes yin-marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
 @keyframes yin-spin {
   to {
     transform: rotate(360deg);
@@ -113,41 +108,12 @@
     transform: none;
   }
 }
-@keyframes yin-float {
-  50% {
-    transform: translateY(-6px) rotate(-4deg);
-  }
-}
-@keyframes yin-beat {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  15% {
-    transform: scale(1.22);
-  }
-  30% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.14);
-  }
-}
 @layer components {
-  .ev-marquee {
-    animation: yin-marquee 40s linear infinite;
-  }
   .ev-ring {
     animation: yin-spin 60s linear infinite;
   }
   .ev-rise {
     animation: yin-rise 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-  .ev-seal {
-    animation: yin-float 3s ease-in-out infinite;
-  }
-  .ev-beat {
-    animation: yin-beat 1.4s ease-in-out infinite;
   }
   .ev-velvet {
     background:

@@ -1,26 +1,24 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CalendarDays, Gift, MapPin, Navigation, Phone } from "lucide-react";
 import { Botanical, WhatsAppIcon } from "@/components/icons";
-import { Logo } from "@/components/logo";
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import { EventPhoto } from "@/components/event/photo";
-import { Opener } from "@/components/event/opener";
 import { Countdown } from "@/components/event/countdown";
-import { MonthCalendar } from "@/components/event/calendar";
 import { EventGallery } from "@/components/event/gallery";
 import { CopyNumber } from "@/components/event/copy-number";
 import { RsvpForm } from "@/components/event/rsvp-form";
 import { GiveForm } from "@/components/event/give-form";
 import { loadEventPage } from "@/lib/load-event";
-import { eventStart, groupNotes, isOn, mapUrl, pageCopy, type EventPage } from "@/lib/event-page";
+import { copyFor, eventStart, groupNotes, isOn, mapUrl, type EventPage } from "@/lib/event-page";
 import { formatDateShort, formatNaira } from "@/lib/format";
 
 export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Promise<Metadata> {
   const ev = await loadEventPage((await params).slug);
   if (!ev) return { title: "Event not found" };
-  const copy = pageCopy[ev.type];
+  const copy = copyFor(ev);
   return {
     title: ev.title,
     description: `${copy.kicker} ${ev.title} · ${formatDateShort(ev.date)}${ev.city ? ` · ${ev.city}` : ""}`,
@@ -41,12 +39,6 @@ const fmtTime = (t: string) => {
   const [h, m] = t.split(":").map(Number);
   return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
 };
-const initialsOf = (title: string) => {
-  const parts = title.split(/\s*(?:&|and)\s*/i).filter(Boolean);
-  if (parts.length >= 2) return `${parts[0][0]}&${parts[1][0]}`.toUpperCase();
-  const words = title.replace(/^(baby|pa|mama|chief|dr\.?|mr\.?|mrs\.?)\s+/i, "").split(/\s+/);
-  return (words[0]?.[0] ?? "Y").toUpperCase();
-};
 const intl = (phone: string) => "234" + phone.replace(/\D/g, "").replace(/^0/, "").replace(/^234/, "");
 
 async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">) {
@@ -54,27 +46,22 @@ async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">)
   const ev = await loadEventPage(slug);
   if (!ev) notFound();
 
-  const copy = pageCopy[ev.type];
+  const copy = copyFor(ev);
   const dateShort = formatDateShort(ev.date);
   const dateLabel = longDate.format(new Date(`${ev.date}T12:00:00Z`)) + (ev.time ? `, ${fmtTime(ev.time)}` : "");
   const place = [ev.venue, ev.city].filter(Boolean).join(", ");
   const groups = [...new Set(ev.people.map((p) => p.group || "Family"))];
   const showGive = isOn(ev, "give") && ev.accounts.length > 0;
   const showRsvp = isOn(ev, "rsvp");
-  const ribbon = [ev.title, "♥", dateShort, "•", ev.city || place, "•"].filter(Boolean);
 
   return (
     <>
-      <Opener kicker={copy.kicker} title={ev.title} initials={initialsOf(ev.title)} storageKey={`yin-opened-${ev.slug}`} />
-
+      <SiteHeader />
       <main className="overflow-x-clip">
         {/* ── Hero ── */}
-        <section id="top" className="ev-velvet relative grid min-h-dvh place-items-center overflow-hidden px-6 pt-20 pb-24 text-center text-cream-50">
+        <section id="top" className="ev-velvet relative grid min-h-dvh place-items-center overflow-hidden px-6 pt-28 pb-24 text-center text-cream-50">
           <Botanical className="pointer-events-none absolute -top-10 -left-16 hidden w-72 text-gold-300/15 md:block" />
           <Botanical className="pointer-events-none absolute -right-16 -bottom-10 hidden w-72 rotate-180 text-gold-300/15 md:block" />
-          <div className="absolute top-5 left-1/2 -translate-x-1/2">
-            <Logo />
-          </div>
           <div className="relative max-w-2xl">
             {ev.cover && (
               <div className="ev-rise relative mx-auto mb-8 aspect-[3/4] w-[min(64vw,260px)]">
@@ -116,32 +103,19 @@ async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">)
           </div>
         </section>
 
-        {/* ── Ribbon ── */}
-        <div className="overflow-hidden bg-plum-900 py-3 text-cream-50 shadow-[0_6px_18px_rgba(34,7,27,0.25)]" aria-hidden="true">
-          <div className="ev-marquee flex w-max gap-8 text-[0.68rem] tracking-[0.24em] whitespace-nowrap uppercase">
-            {Array.from({ length: 8 }, () => ribbon)
-              .flat()
-              .map((t, i) => (
-                <span key={i} className={t === "♥" || t === "•" ? "text-gold-300" : ""}>
-                  {t}
-                </span>
-              ))}
-          </div>
-        </div>
-
         {/* ── Countdown ── */}
         {isOn(ev, "countdown") && (
-          <Section id="countdown" kicker={copy.countLabel} title="Save the date" tone="cream">
-            <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,22rem)_1fr]">
-              <MonthCalendar date={ev.date} />
-              <div>
+          <section className="bg-cream-100 px-6 py-16 sm:py-20" aria-label="Countdown">
+            <div className="mx-auto max-w-4xl">
+              <p className="flex flex-wrap justify-center gap-x-6 gap-y-1 border-y border-plum-900/15 py-4 text-sm font-medium tracking-[0.18em] text-gold-700 uppercase">
+                <span>{copy.countLabel}</span>
+                <span>{dateShort}</span>
+              </p>
+              <div className="mt-8">
                 <Countdown target={eventStart(ev)} />
-                <p className="mt-5 text-center font-display text-xl text-ink/80 lg:text-left">
-                  {copy.countLabel} · {dateShort}
-                </p>
               </div>
             </div>
-          </Section>
+          </section>
         )}
 
         {/* ── Story ── */}
@@ -177,7 +151,7 @@ async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">)
           groups.map((g, gi) => {
             const list = ev.people.filter((p) => (p.group || "Family") === g);
             return (
-              <Section key={g} id={gi === 0 ? "people" : undefined} title={g} note={groupNotes[g]} tone={gi % 2 ? "white" : "cream"}>
+              <Section key={g} id={gi === 0 ? "people" : undefined} title={g} note={ev.notes?.[g] ?? groupNotes[g]} tone={gi % 2 ? "white" : "cream"}>
                 <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {list.map((p, i) => (
                     <li key={i} className="rounded-2xl bg-white px-5 py-4 text-center shadow-sm ring-1 ring-plum-900/5">
@@ -282,18 +256,7 @@ async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">)
         )}
       </main>
 
-      <footer className="ev-velvet px-6 py-16 text-center text-cream-50">
-        <p className="heading-display text-4xl sm:text-5xl">{ev.title}</p>
-        <p className="mt-2 font-display text-xl text-gold-100">{dateShort}</p>
-        <div className="mt-8 flex flex-col items-center gap-3 text-sm">
-          <a href="#top" className="inline-flex min-h-11 items-center text-xs tracking-[0.25em] text-gold-300 uppercase hover:text-gold-100">
-            Back to top
-          </a>
-          <Link href="/" className="inline-flex min-h-11 items-center text-cream-50/75 hover:text-gold-300">
-            YIN · Event planning &amp; ushering
-          </Link>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }
@@ -331,7 +294,7 @@ function Section({
 }
 
 function Give({ ev }: { ev: EventPage }) {
-  const copy = pageCopy[ev.type];
+  const copy = copyFor(ev);
   const showWall = ev.wallMode !== "Hidden";
   const recent = ev.wall.filter((w) => w.status === "confirmed").slice(0, 6);
   return (
