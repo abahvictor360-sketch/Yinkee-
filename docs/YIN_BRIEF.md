@@ -39,3 +39,25 @@ Use the *style* only — layout rhythm, palette, typography. Not the reference c
 - Next.js (App Router) + TypeScript + Tailwind, deployed to Vercel (team: abahvictor360-3017's projects).
 - Supabase: Postgres + Auth (hosts) + Storage (photos) + Realtime (chat, wall). RLS on every table.
 - Images provided by the owner; backgrounds removed where needed.
+
+## Photo library (`public/images/`)
+
+| File | Planned use |
+|---|---|
+| stage-floral-chandelier-hero.jpg | Home hero (right side, fades into plum) |
+| stage-floral-arch-sofa.jpg | Hero alt / gallery |
+| couple-wedding-portrait.jpg | Weddings card, demo wedding event page |
+| rings-on-flower.jpg | Weddings / about section |
+| bride-bridesmaids-stairs.jpg | Gallery, wedding story |
+| ceremony-red-drapes.jpg | Gallery, ceremonies |
+| stage-white-glow.jpg | Gallery, planning & ushering |
+| reception-red-gold-table.jpg | About / table setting, gallery |
+| reception-pink-white.jpg | Gallery, receptions |
+| table-autumn-brown.jpg | Gallery, thanksgivings |
+| table-orange-white.jpg | Gallery, decor & styling |
+| birthday-burgundy-backdrop.jpg | Birthdays card |
+| naming-baby.jpg | Child naming card, demo naming event |
+| burial-white-casket.jpg | Burials & memorials card, demo burial event |
+
+Notes: stage-floral-chandelier-hero.jpg carries a "Sveloria Studio" watermark at the bottom and naming-baby.jpg has a small studio logo; crop or replace before launch.
+All photos are ~736px wide, so they suit cards and half-width hero panels but will look soft full-bleed on large screens.
