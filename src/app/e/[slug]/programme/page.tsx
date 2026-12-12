@@ -5,12 +5,13 @@ import { Suspense } from "react";
 import { CalendarDays, MapPin } from "lucide-react";
 import { Botanical } from "@/components/icons";
 import { Logo } from "@/components/logo";
-import { loadEventPage } from "@/lib/load-event";
+import { loadEventPage, loadEventPageForViewer } from "@/lib/load-event";
+import { DraftBar } from "@/components/event/draft-bar";
 import { formatDateShort } from "@/lib/format";
 
 export async function generateMetadata({ params }: PageProps<"/e/[slug]/programme">): Promise<Metadata> {
   const ev = await loadEventPage((await params).slug);
-  if (!ev) return { title: "Event not found" };
+  if (!ev) return { title: "Event page", robots: { index: false } };
   return { title: `Order of programme · ${ev.title}`, robots: ev.sample ? undefined : { index: false } };
 }
 
@@ -30,13 +31,14 @@ const fmtTime = (t: string) => {
 
 async function Programme({ params }: Pick<PageProps<"/e/[slug]/programme">, "params">) {
   const { slug } = await params;
-  const ev = await loadEventPage(slug);
+  const ev = await loadEventPageForViewer(slug);
   if (!ev) notFound();
   const place = [ev.venue, ev.city].filter(Boolean).join(", ");
   const dateLabel = longDate.format(new Date(`${ev.date}T12:00:00Z`)) + (ev.time ? `, ${fmtTime(ev.time)}` : "");
 
   return (
     <main className="min-h-dvh bg-cream-50">
+      <DraftBar ev={ev} />
       <header className="ev-velvet relative overflow-hidden px-6 pt-8 pb-14 text-center text-cream-50">
         <Botanical className="pointer-events-none absolute -top-8 -left-14 w-48 text-gold-300/15" />
         <Botanical className="pointer-events-none absolute -right-14 -bottom-8 w-48 rotate-180 text-gold-300/15" />

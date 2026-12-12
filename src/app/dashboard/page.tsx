@@ -18,6 +18,7 @@ type Row = {
   id: string;
   title: string;
   type: string;
+  payment_status: string;
   event_date: string;
   city: string | null;
   rsvps: { attending: string; party_size: number }[];
@@ -30,7 +31,7 @@ async function MyEvents() {
   const { data } = supabase
     ? await supabase
         .from("events")
-        .select("id, title, type, event_date, city, rsvps(attending, party_size), contributions(amount, status)")
+        .select("id, title, type, event_date, city, payment_status, rsvps(attending, party_size), contributions(amount, status)")
         .eq("host_id", profile.id)
         .order("event_date", { ascending: true })
     : { data: [] };
@@ -64,7 +65,11 @@ async function MyEvents() {
                   href={`/dashboard/events/${e.id}`}
                   className="block rounded-3xl bg-white p-6 shadow-sm ring-1 ring-plum-900/5 transition hover:-translate-y-0.5 hover:shadow-lg"
                 >
-                  <p className="text-xs font-medium tracking-[0.18em] text-gold-700 uppercase">{e.type}</p>
+                  <p className="flex items-center justify-between gap-3">
+                    <span className="text-xs font-medium tracking-[0.18em] text-gold-700 uppercase">{e.type}</span>
+                    {e.payment_status === "unpaid" && <span className="rounded-full bg-gold-100 px-3 py-1 text-xs font-medium text-plum-900">Not live · pay to publish</span>}
+                    {e.payment_status === "pending" && <span className="rounded-full bg-gold-100 px-3 py-1 text-xs font-medium text-plum-900">Confirming payment</span>}
+                  </p>
                   <h2 className="mt-2 font-display text-2xl font-semibold text-plum-900">{e.title}</h2>
                   <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink/70">
                     <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-gold-600" />{formatDateShort(e.event_date)}</span>

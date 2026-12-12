@@ -79,3 +79,19 @@ export async function deleteBudgetItem(formData: FormData) {
   updateTag("budget-items");
   revalidatePath("/admin/settings");
 }
+
+export async function savePaymentAccount(_prev: SettingsSaveState, formData: FormData): Promise<SettingsSaveState> {
+  const at = Date.now();
+  await requireAdmin();
+  const bank = str(formData.get("bank"), 80);
+  const name = str(formData.get("name"), 120);
+  const number = str(formData.get("number"), 20).replace(/\s/g, "");
+  if (number && !/^\d{10}$/.test(number)) return { status: "error", message: "Enter a 10-digit account number.", at };
+  const supabase = await getServerSupabase();
+  if (!supabase) return { status: "error", message: "The database is not connected yet.", at };
+  const { error } = await supabase.from("site_settings").upsert({ key: "payment_account", value: { bank, name, number }, updated_at: new Date().toISOString() });
+  if (error) return { status: "error", message: "We couldn’t save the account.", at };
+  updateTag("settings");
+  revalidatePath("/admin/settings");
+  return { status: "saved", at };
+}

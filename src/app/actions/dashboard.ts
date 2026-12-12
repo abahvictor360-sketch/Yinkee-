@@ -73,11 +73,12 @@ export async function createEvent(prev: CreateState, formData: FormData): Promis
   let slug = base;
   for (let i = 2; used.has(slug); i++) slug = `${base}-${i}`;
 
-  const { data: event, error } = await supabase
+  const insert = (link: string) =>
+    supabase
     .from("events")
     .insert({
       host_id: profile.id,
-      slug,
+      slug: link,
       type,
       title,
       host_name: hostName || profile.full_name || null,
@@ -93,7 +94,12 @@ export async function createEvent(prev: CreateState, formData: FormData): Promis
       allow_anonymous: allowAnonymous,
     })
     .select("id")
-    .single();
+      .single();
+  let { data: event, error } = await insert(slug);
+  // Another host's unpublished draft may hold an automatic link we can't see; try a short suffix.
+  for (let i = 0; !wanted && error?.code === "23505" && i < 3; i++) {
+    ({ data: event, error } = await insert(`${slug}-${Math.random().toString(36).slice(2, 6)}`));
+  }
   if (error || !event) {
     console.error("create event failed", error);
     if (error?.code === "23505") return fail("That link is taken. Try another.");
@@ -108,7 +114,7 @@ export async function createEvent(prev: CreateState, formData: FormData): Promis
   }
 
   revalidatePath("/dashboard");
-  redirect(`/dashboard/events/${event.id}?created=1`);
+  redirect(`/dashboard/events/${event.id}/publish`);
 }
 
 export async function confirmContribution(formData: FormData) {

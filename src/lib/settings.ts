@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { getSupabase } from "./supabase/server";
 import type { PlanId } from "./vendors";
 
-export const planningEvents = ["Birthday", "Date", "Wedding", "Naming ceremony", "Burial"] as const;
+export const planningEvents = ["Birthday", "Date", "Wedding", "Naming ceremony", "Burial", "Other"] as const;
 export type PlanningEvent = (typeof planningEvents)[number];
 
 export type Pricing = {
@@ -12,7 +12,7 @@ export type Pricing = {
 };
 
 export const defaultPricing: Pricing = {
-  planningFees: { Birthday: 3000, Date: 15000, Wedding: 25000, "Naming ceremony": 10000, Burial: 30000 },
+  planningFees: { Birthday: 3000, Date: 15000, Wedding: 25000, "Naming ceremony": 10000, Burial: 30000, Other: 3000 },
   vendorPlanPrices: { starter: 30000, featured: 60000, premium: 100000 },
 };
 
@@ -65,4 +65,25 @@ export async function getBudgetItems(): Promise<BudgetItem[]> {
     .eq("active", true)
     .order("position");
   return (data ?? []) as BudgetItem[];
+}
+
+/** The fee a host pays to make an event page live, by event type. */
+export function eventFee(type: string, fees: Pricing["planningFees"]) {
+  const key: PlanningEvent = type === "Child naming" ? "Naming ceremony" : (planningEvents as readonly string[]).includes(type) ? (type as PlanningEvent) : "Other";
+  return fees[key];
+}
+
+export type PaymentAccount = { bank: string; name: string; number: string };
+
+/** YIN's own bank account for transfers, set in admin settings. Null until set. */
+export async function getPaymentAccount(): Promise<PaymentAccount | null> {
+  "use cache";
+  cacheTag("settings");
+  cacheLife("days");
+  const supabase = getSupabase();
+  if (!supabase) return null;
+  const { data } = await supabase.from("site_settings").select("value").eq("key", "payment_account").maybeSingle();
+  const v = (data?.value ?? {}) as Record<string, unknown>;
+  const s = (k: string) => (typeof v[k] === "string" ? (v[k] as string) : "");
+  return s("bank") && s("number") ? { bank: s("bank"), name: s("name"), number: s("number") } : null;
 }

@@ -3,12 +3,13 @@ import { CheckCircle2, CircleAlert } from "lucide-react";
 import { Loading, PageTitle, Panel, Stats } from "@/components/dashboard/ui";
 import { requireAdmin } from "@/lib/auth";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { budgetEventTypes, getPricing, planningEvents, type BudgetItem } from "@/lib/settings";
+import { budgetEventTypes, getPaymentAccount, getPricing, planningEvents, type BudgetItem } from "@/lib/settings";
 import { planIds, vendorCategories, vendorPlans } from "@/lib/vendors";
 import { smsConfigured, smsProviderName } from "@/lib/sms";
 import { adminConfigured } from "@/lib/supabase/admin";
 import { deleteBudgetItem, saveBudgetItem } from "@/app/actions/admin-settings";
-import { PlanningFeesForm, VendorPricesForm } from "./price-forms";
+import { paystackConfigured } from "@/lib/paystack";
+import { PaymentAccountForm, PlanningFeesForm, VendorPricesForm } from "./price-forms";
 
 export default function AdminSettingsPage() {
   return (
@@ -25,8 +26,9 @@ async function AdminSettings() {
   const supabase = await getServerSupabase();
   if (!supabase) return null;
 
-  const [pricing, itemsRes, datePlans, dateChosen, reminders, autoEvents, enquiries, budgets, vendorsLive] = await Promise.all([
+  const [pricing, account, itemsRes, datePlans, dateChosen, reminders, autoEvents, enquiries, budgets, vendorsLive] = await Promise.all([
     getPricing(),
+    getPaymentAccount(),
     supabase.from("budget_items").select("id, name, vendor_category, basis, estimate, event_types, position, active").order("position"),
     count(supabase.from("date_plans").select("*", { count: "exact", head: true })),
     count(supabase.from("date_plans").select("*", { count: "exact", head: true }).not("chosen_at", "is", null)),
@@ -41,13 +43,14 @@ async function AdminSettings() {
     { ok: smsConfigured, label: "SMS service", detail: smsConfigured ? `${smsProviderName} connected` : "Not connected. Add TERMII_API_KEY in Vercel to send SMS reminders." },
     { ok: adminConfigured, label: "Database secret key", detail: adminConfigured ? "Set" : "Not set. Add SUPABASE_SECRET_KEY in Vercel so automatic reminders can run." },
     { ok: Boolean(process.env.CRON_SECRET), label: "Daily reminder job", detail: process.env.CRON_SECRET ? "Scheduled for 8am Lagos time" : "CRON_SECRET is not set" },
+    { ok: paystackConfigured && adminConfigured, label: "Online payments", detail: paystackConfigured ? (adminConfigured ? "Paystack connected" : "Paystack key set. Also add SUPABASE_SECRET_KEY so paid events go live by themselves.") : "Not connected. Add PAYSTACK_SECRET_KEY in Vercel to take card payments. Hosts can still pay by transfer." },
   ];
 
   return (
     <>
       <PageTitle kicker="Admin" title="Settings" />
       <nav aria-label="Settings sections" className="mt-6 flex flex-wrap gap-2">
-        {[["#activity", "Features"], ["#planning-fees", "Planning fees"], ["#vendor-prices", "Vendor plans"], ["#budget-items", "Budget items"]].map(([href, label]) => (
+        {[["#activity", "Features"], ["#planning-fees", "Planning fees"], ["#payment-account", "Bank account"], ["#vendor-prices", "Vendor plans"], ["#budget-items", "Budget items"]].map(([href, label]) => (
           <a key={href} href={href} className="inline-flex min-h-11 items-center rounded-full border border-plum-900/25 px-4 text-sm text-plum-900 hover:border-plum-900">{label}</a>
         ))}
       </nav>
@@ -61,7 +64,7 @@ async function AdminSettings() {
             { v: budgets, l: "Budgets saved" },
           ]}
         />
-        <ul className="mt-6 grid gap-3 md:grid-cols-3">
+        <ul className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {checks.map((c) => (
             <li key={c.label} className="flex items-start gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-plum-900/5">
               {c.ok ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-gold-600" aria-hidden="true" /> : <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />}
@@ -76,6 +79,10 @@ async function AdminSettings() {
 
       <Panel title="Planning fees (per event)" id="planning-fees">
         <PlanningFeesForm fields={planningEvents.map((e) => ({ name: e, label: e, value: pricing.planningFees[e] }))} />
+      </Panel>
+
+      <Panel title="Bank account for event fees" id="payment-account">
+        <PaymentAccountForm account={account} />
       </Panel>
 
       <Panel title="Vendor plan prices" id="vendor-prices">

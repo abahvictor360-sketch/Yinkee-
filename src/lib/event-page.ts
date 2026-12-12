@@ -53,6 +53,8 @@ export type EventPage = {
   givers: number;
   wall: WallItem[];
   sample: boolean;
+  /** Set when the event is not live yet: only its host or an admin can load it. */
+  draft?: { eventId: string; status: string };
   /** Per-event wording that replaces the type defaults (used by the samples). */
   copy?: Partial<(typeof pageCopy)[EventType]>;
   notes?: Record<string, string>;

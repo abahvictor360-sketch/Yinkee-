@@ -5,7 +5,8 @@ import { requireAdmin } from "@/lib/auth";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { setUserRole, updateQuoteStatus } from "@/app/actions/admin";
 import { reviewVendor } from "@/app/actions/vendors";
-import { getPricing } from "@/lib/settings";
+import { adminSetEventPayment } from "@/app/actions/event-payment";
+import { eventFee, getPricing } from "@/lib/settings";
 import { planIds, vendorPlans, type PlanId } from "@/lib/vendors";
 import { formatDateShort, formatDateTime, formatNaira } from "@/lib/format";
 
@@ -18,7 +19,7 @@ export default function AdminPage() {
 }
 
 type Quote = { id: string; created_at: string; name: string; phone: string; event_type: string; event_date: string | null; guests: number | null; city: string | null; services: string[]; status: string };
-type EventRow = { id: string; title: string; type: string; event_date: string; city: string | null; listing: string; profiles: { full_name: string | null; email: string | null } | null };
+type EventRow = { id: string; title: string; type: string; event_date: string; city: string | null; listing: string; payment_status: string; payment_ref: string | null; payment_note: string | null; amount_due: number | null; profiles: { full_name: string | null; email: string | null } | null };
 type VendorRow = { id: string; slug: string; business_name: string; category: string; city: string; phone: string; requested_plan: PlanId; plan: PlanId | null; status: string; admin_note: string | null; created_at: string };
 type User = { id: string; email: string | null; full_name: string | null; phone: string | null; role: string; created_at: string };
 
@@ -36,23 +37,26 @@ async function Admin() {
     count(supabase.from("quote_requests").select("*", { count: "exact", head: true }).eq("status", "new")),
     supabase.from("contributions").select("amount").eq("status", "confirmed"),
     supabase.from("quote_requests").select("id, created_at, name, phone, event_type, event_date, guests, city, services, status").order("created_at", { ascending: false }).limit(50),
-    supabase.from("events").select("id, title, type, event_date, city, listing, profiles(full_name, email)").order("event_date", { ascending: true }).limit(100),
+    supabase.from("events").select("id, title, type, event_date, city, listing, payment_status, payment_ref, payment_note, amount_due, profiles(full_name, email)").order("event_date", { ascending: true }).limit(100),
     supabase.from("profiles").select("id, email, full_name, phone, role, created_at").order("created_at", { ascending: false }).limit(200),
     supabase.from("vendors").select("id, slug, business_name, category, city, phone, requested_plan, plan, status, admin_note, created_at").order("created_at", { ascending: false }).limit(200),
   ]);
   const vendors = (vendorsRes.data ?? []) as VendorRow[];
-  const { vendorPlanPrices: vendorPrices } = await getPricing();
+  const { vendorPlanPrices: vendorPrices, planningFees } = await getPricing();
   const pendingVendors = vendors.filter((v) => v.status === "pending").length;
   const received = (confirmed.data ?? []).reduce((n, x) => n + Number(x.amount), 0);
   const quotes = (quotesRes.data ?? []) as Quote[];
-  const allEvents = (eventsRes.data ?? []) as unknown as EventRow[];
+  const payOrder: Record<string, number> = { pending: 0, unpaid: 1, paid: 2, waived: 3 };
+  const allEvents = ((eventsRes.data ?? []) as unknown as EventRow[]).sort((a, b) => (payOrder[a.payment_status] ?? 9) - (payOrder[b.payment_status] ?? 9));
+  const pendingPayments = allEvents.filter((e) => e.payment_status === "pending").length;
+  const feesIn = allEvents.filter((e) => e.payment_status === "paid").reduce((n, e) => n + Number(e.amount_due ?? eventFee(e.type, planningFees)), 0);
   const allUsers = (usersRes.data ?? []) as User[];
 
   return (
     <>
       <PageTitle kicker="Admin" title="YIN overview" />
       <nav aria-label="Admin sections" className="mt-6 flex flex-wrap gap-2">
-        {[["#quotes", "Quote requests"], ["#vendors", `Vendors${pendingVendors ? ` (${pendingVendors} waiting)` : ""}`], ["#events", "Events"], ["#users", "Users"]].map(([href, label]) => (
+        {[["#quotes", "Quote requests"], ["#vendors", `Vendors${pendingVendors ? ` (${pendingVendors} waiting)` : ""}`], ["#events", `Events${pendingPayments ? ` (${pendingPayments} to confirm)` : ""}`], ["#users", "Users"]].map(([href, label]) => (
           <a key={href} href={href} className="inline-flex min-h-11 items-center rounded-full border border-plum-900/25 px-4 text-sm text-plum-900 hover:border-plum-900">
             {label}
           </a>
@@ -62,7 +66,7 @@ async function Admin() {
       <Stats
         items={[
           { v: newQuotes, l: "New quote requests" },
-          { v: events, l: "Events" },
+          { v: events, l: `Events · ${formatNaira(feesIn)} in fees` },
           { v: users, l: "Users" },
           { v: formatNaira(received), l: `Confirmed contributions · ${rsvps} RSVPs` },
         ]}
@@ -145,17 +149,32 @@ async function Admin() {
       </Panel>
 
       <Panel title="Events" id="events">
-        <Table head={["Event", "Type", "Date", "City", "Host", "Listing"]} empty="No events yet.">
+        <Table head={["Event", "Date", "Host", "Fee", "Payment"]} empty="No events yet.">
           {allEvents.map((e) => (
             <tr key={e.id}>
               <td className="px-5 py-3.5 font-medium">
                 <Link href={`/dashboard/events/${e.id}`} className="text-plum-900 underline-offset-4 hover:underline">{e.title}</Link>
+                <span className="block text-xs font-normal text-ink/60">{e.type}{e.city ? ` · ${e.city}` : ""} · {e.listing}</span>
               </td>
-              <td className="px-5 py-3.5">{e.type}</td>
               <td className="px-5 py-3.5 whitespace-nowrap">{formatDateShort(e.event_date)}</td>
-              <td className="px-5 py-3.5">{e.city ?? "—"}</td>
               <td className="px-5 py-3.5 text-ink/75">{e.profiles?.full_name ?? e.profiles?.email ?? "—"}</td>
-              <td className="px-5 py-3.5"><Tag tone={e.listing === "Public" ? "accent" : "outline"}>{e.listing}</Tag></td>
+              <td className="px-5 py-3.5 whitespace-nowrap">
+                {formatNaira(Number(e.amount_due ?? eventFee(e.type, planningFees)))}
+                {e.payment_ref && <span className="block max-w-48 truncate text-xs text-ink/60" title={e.payment_ref}>Ref: {e.payment_ref}</span>}
+              </td>
+              <td className="px-5 py-3.5">
+                <form action={adminSetEventPayment} className="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="id" value={e.id} />
+                  <select name="status" defaultValue={e.payment_status} aria-label={`Payment for ${e.title}`} className="field min-h-11 w-auto py-2">
+                    <option value="unpaid">Not paid</option>
+                    <option value="pending">To confirm</option>
+                    <option value="paid">Paid (live)</option>
+                    <option value="waived">Free (live)</option>
+                  </select>
+                  <input name="note" defaultValue={e.payment_note ?? ""} maxLength={500} placeholder="Note" aria-label="Note" className="field min-h-11 w-36 py-2" />
+                  <button type="submit" className="btn-plum min-h-11 px-4 py-2">Save</button>
+                </form>
+              </td>
             </tr>
           ))}
         </Table>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, BellRing, QrCode, CheckCircle2, ExternalLink, Palette } from "lucide-react";
+import { ArrowLeft, BellRing, QrCode, CheckCircle2, Clock, ExternalLink, Lock, Palette } from "lucide-react";
 import { Loading, PageTitle, Panel, Stats, Table, Tag } from "@/components/dashboard/ui";
 import { CopyLink, ShareWhatsApp } from "@/components/dashboard/copy-link";
 import { requireProfile } from "@/lib/auth";
@@ -9,6 +9,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { confirmContribution } from "@/app/actions/dashboard";
 import { formatDateShort, formatNaira } from "@/lib/format";
 import { DaysToGo } from "./days-to-go";
+import { eventFee, getPricing } from "@/lib/settings";
 import { SuggestedVendors } from "@/components/vendors/suggested-vendors";
 
 export default function EventDashboardPage({ params, searchParams }: PageProps<"/dashboard/events/[id]">) {
@@ -31,16 +32,19 @@ async function EventDashboard({ params, searchParams }: Pick<PageProps<"/dashboa
 
   const { data: ev } = await supabase
     .from("events")
-    .select("id, host_id, slug, type, title, event_date, city, venue, event_accounts(bank, account_name, account_number, position)")
+    .select("id, host_id, slug, type, title, event_date, city, venue, payment_status, event_accounts(bank, account_name, account_number, position)")
     .eq("id", id)
     .maybeSingle();
-  // Events are publicly readable, so check ownership here as well as in RLS on the child tables.
+  // Admins can read every event, so check ownership here as well as in RLS on the child tables.
   if (!ev || (ev.host_id !== profile.id && profile.role !== "admin")) notFound();
 
-  const [{ data: contribs }, { data: rsvps }] = await Promise.all([
+  const [{ data: contribs }, { data: rsvps }, { planningFees }] = await Promise.all([
     supabase.from("contributions").select("id, display_name, anonymous, amount, message, status, created_at").eq("event_id", id).order("created_at", { ascending: false }),
     supabase.from("rsvps").select("id, full_name, party_size, attending, access_code, note, guest_of").eq("event_id", id).order("created_at", { ascending: false }),
+    getPricing(),
   ]);
+  const live = ev.payment_status === "paid" || ev.payment_status === "waived";
+  const fee = eventFee(ev.type as string, planningFees);
   const c = (contribs ?? []) as Contribution[];
   const r = (rsvps ?? []) as Rsvp[];
 
@@ -55,7 +59,15 @@ async function EventDashboard({ params, searchParams }: Pick<PageProps<"/dashboa
         <ArrowLeft className="h-4 w-4" /> My events
       </Link>
 
-      {sp.created === "1" && (
+      {sp.paid === "1" && live && (
+        <div className="mb-6 rounded-2xl bg-plum-900 px-5 py-4 text-cream-50" role="status">
+          <p className="flex items-center gap-2 font-medium">
+            <CheckCircle2 className="h-5 w-5 text-gold-300" /> Payment received. {ev.title} is live
+          </p>
+          <p className="mt-1 text-sm text-cream-50/80">Share this one link with everyone. They can read the page, RSVP and send contributions without installing anything.</p>
+        </div>
+      )}
+      {sp.created === "1" && live && (
         <div className="mb-6 rounded-2xl bg-plum-900 px-5 py-4 text-cream-50" role="status">
           <p className="flex items-center gap-2 font-medium">
             <CheckCircle2 className="h-5 w-5 text-gold-300" /> {ev.title} is live
@@ -63,11 +75,30 @@ async function EventDashboard({ params, searchParams }: Pick<PageProps<"/dashboa
           <p className="mt-1 text-sm text-cream-50/80">Share this one link with everyone. They can read the page, RSVP and send contributions without installing anything.</p>
         </div>
       )}
+      {!live && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gold-100 px-5 py-4 text-plum-900" role="status">
+          <div>
+            <p className="flex items-center gap-2 font-medium">
+              {ev.payment_status === "pending" ? <Clock className="h-5 w-5 text-gold-700" /> : <Lock className="h-5 w-5 text-gold-700" />}
+              {sp.created === "1" ? `${ev.title} is saved. ` : ""}
+              {ev.payment_status === "pending" ? "We’re confirming your payment" : "Your page is not live yet"}
+            </p>
+            <p className="mt-1 text-sm text-ink/75">
+              {ev.payment_status === "pending"
+                ? "Your page goes live as soon as we confirm it. Until then, only you can see it."
+                : `Only you can see it. Keep editing for free, then pay ${formatNaira(fee)} once to share it with your guests.`}
+            </p>
+          </div>
+          {ev.payment_status !== "pending" && (
+            <Link href={`/dashboard/events/${ev.id}/publish`} className="btn-plum">Pay {formatNaira(fee)} to publish</Link>
+          )}
+        </div>
+      )}
 
       <PageTitle kicker="Host dashboard" title={ev.title}>
         <div className="flex flex-wrap gap-2">
-          <CopyLink path={path} />
-          <ShareWhatsApp path={path} title={ev.title} />
+          {live && <CopyLink path={path} />}
+          {live && <ShareWhatsApp path={path} title={ev.title} />}
           <Link href={`/dashboard/events/${ev.id}/edit`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-plum-900/25 px-5 text-sm font-medium text-plum-900 transition hover:border-plum-900">
             <Palette className="h-4 w-4" /> Customise page
           </Link>
@@ -78,7 +109,7 @@ async function EventDashboard({ params, searchParams }: Pick<PageProps<"/dashboa
             <QrCode className="h-4 w-4" /> Programme QR
           </Link>
           <Link href={path} target="_blank" className="btn-gold min-h-11">
-            View page <ExternalLink className="h-4 w-4" />
+            {live ? "View page" : "Preview page"} <ExternalLink className="h-4 w-4" />
           </Link>
         </div>
       </PageTitle>

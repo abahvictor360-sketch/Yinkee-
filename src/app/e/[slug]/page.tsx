@@ -11,13 +11,14 @@ import { EventGallery } from "@/components/event/gallery";
 import { CopyNumber } from "@/components/event/copy-number";
 import { RsvpForm } from "@/components/event/rsvp-form";
 import { GiveForm } from "@/components/event/give-form";
-import { loadEventPage } from "@/lib/load-event";
+import { loadEventPage, loadEventPageForViewer } from "@/lib/load-event";
+import { DraftBar } from "@/components/event/draft-bar";
 import { copyFor, eventStart, groupNotes, isOn, mapUrl, type EventPage } from "@/lib/event-page";
 import { formatDateShort, formatNaira } from "@/lib/format";
 
 export async function generateMetadata({ params }: PageProps<"/e/[slug]">): Promise<Metadata> {
   const ev = await loadEventPage((await params).slug);
-  if (!ev) return { title: "Event not found" };
+  if (!ev) return { title: "Event page", robots: { index: false } };
   const copy = copyFor(ev);
   return {
     title: ev.title,
@@ -43,7 +44,7 @@ const intl = (phone: string) => "234" + phone.replace(/\D/g, "").replace(/^0/, "
 
 async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">) {
   const { slug } = await params;
-  const ev = await loadEventPage(slug);
+  const ev = await loadEventPageForViewer(slug);
   if (!ev) notFound();
 
   const copy = copyFor(ev);
@@ -57,6 +58,7 @@ async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">)
   return (
     <>
       <SiteHeader />
+      <DraftBar ev={ev} />
       <main className="overflow-x-clip">
         {/* ── Hero ── */}
         <section id="top" className="ev-velvet relative grid min-h-dvh place-items-center overflow-hidden px-6 pt-28 pb-24 text-center text-cream-50">

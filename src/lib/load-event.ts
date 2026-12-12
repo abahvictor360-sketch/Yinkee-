@@ -1,5 +1,6 @@
 import "server-only";
-import { getSupabase } from "./supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getServerSupabase, getSupabase } from "./supabase/server";
 import { eventTypes, type EventType } from "./event-options";
 import { samplePages, type EventPage, type WallItem } from "./event-page";
 
@@ -13,15 +14,31 @@ function rows<K extends string>(v: unknown, keys: readonly K[]): Record<K, strin
     .map((r) => Object.fromEntries(keys.map((k) => [k, text(r[k])])) as Record<K, string>);
 }
 
-/** The public page for a slug: a real event from Supabase, else one of the samples. */
+const validSlug = (slug: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) && slug.length <= 80;
+
+/** The public page for a slug: a live event from Supabase, else one of the samples. */
 export async function loadEventPage(slug: string): Promise<EventPage | null> {
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 80) return null;
-  const supabase = getSupabase();
+  if (!validSlug(slug)) return null;
+  return (await fromDb(slug, getSupabase())) ?? samplePages.find((p) => p.slug === slug) ?? null;
+}
+
+/**
+ * Like loadEventPage, but a host (or an admin) also sees an event that is not live yet.
+ * Reads cookies only when the public lookup finds nothing, so live pages stay cheap.
+ */
+export async function loadEventPageForViewer(slug: string): Promise<EventPage | null> {
+  if (!validSlug(slug)) return null;
+  const live = await fromDb(slug, getSupabase());
+  if (live) return live;
+  return (await fromDb(slug, await getServerSupabase())) ?? samplePages.find((p) => p.slug === slug) ?? null;
+}
+
+async function fromDb(slug: string, supabase: SupabaseClient | null): Promise<EventPage | null> {
   if (supabase) {
     const { data: e, error } = await supabase
       .from("events")
       .select(
-        "slug, type, title, subtitle, host_name, event_date, start_time, venue, city, address, intro, cover_url, gallery, story, people, programme, dress_note, colors, contacts, has_sides, sections_off, wall_mode, allow_anonymous, event_accounts(bank, account_name, account_number, position), profiles(full_name)",
+        "id, payment_status, slug, type, title, subtitle, host_name, event_date, start_time, venue, city, address, intro, cover_url, gallery, story, people, programme, dress_note, colors, contacts, has_sides, sections_off, wall_mode, allow_anonymous, event_accounts(bank, account_name, account_number, position), profiles(full_name)",
       )
       .eq("slug", slug)
       .maybeSingle();
@@ -67,8 +84,9 @@ export async function loadEventPage(slug: string): Promise<EventPage | null> {
           (w): WallItem => ({ who: w.who ?? "Anonymous", amount: w.amount === null ? null : Number(w.amount), message: w.message, status: w.status, at: w.created_at }),
         ),
         sample: false,
+        draft: e.payment_status === "paid" || e.payment_status === "waived" ? undefined : { eventId: e.id, status: e.payment_status },
       };
     }
   }
-  return samplePages.find((p) => p.slug === slug) ?? null;
+  return null;
 }
