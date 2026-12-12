@@ -13,6 +13,7 @@ export const nav = [
   { label: "Planning & ushering", href: "/#services" },
   { label: "Plan & budget", href: "/plan" },
   { label: "Vendors & venues", href: "/vendors" },
+  { label: "Pricing", href: "/pricing" },
   { label: "My dashboard", href: "/dashboard" },
 ];
 
@@ -24,4 +25,4 @@ export const eventTypes = [
 ];
 
 export const bookingServices = ["Full event planning", "Ushering", "Decor & setup", "Day-of coordination"] as const;
-export const bookingEventTypes = ["Wedding", "Child naming", "Burial", "Birthday", "Other"] as const;
+export const bookingEventTypes = ["Wedding", "Child naming", "Burial", "Birthday", "Date", "Other"] as const;
