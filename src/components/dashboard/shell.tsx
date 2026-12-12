@@ -7,8 +7,8 @@ import { getCurrentProfile } from "@/lib/auth";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh bg-cream-100 lg:grid lg:grid-cols-[17rem_1fr]">
-      <aside className="bg-plum-950 text-cream-50 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
+    <div className="min-h-dvh bg-cream-100 lg:grid lg:grid-cols-[17rem_1fr] print:block print:bg-white">
+      <aside className="print:hidden bg-plum-950 text-cream-50 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
         <div className="flex items-center justify-between px-5 py-5 lg:block lg:px-7 lg:py-8">
           <Logo />
           <Suspense>
@@ -30,7 +30,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <main className="min-w-0 px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
+      <main className="min-w-0 print:p-0 px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
         {children}
       </main>
     </div>

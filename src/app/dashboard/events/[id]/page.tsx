@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, BellRing, CheckCircle2, ExternalLink, Palette } from "lucide-react";
+import { ArrowLeft, BellRing, QrCode, CheckCircle2, ExternalLink, Palette } from "lucide-react";
 import { Loading, PageTitle, Panel, Stats, Table, Tag } from "@/components/dashboard/ui";
 import { CopyLink, ShareWhatsApp } from "@/components/dashboard/copy-link";
 import { requireProfile } from "@/lib/auth";
@@ -72,6 +72,9 @@ async function EventDashboard({ params, searchParams }: Pick<PageProps<"/dashboa
           </Link>
           <Link href={`/dashboard/events/${ev.id}/reminders`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-plum-900/25 px-5 text-sm font-medium text-plum-900 transition hover:border-plum-900">
             <BellRing className="h-4 w-4" /> Reminders
+          </Link>
+          <Link href={`/dashboard/events/${ev.id}/qr`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-plum-900/25 px-5 text-sm font-medium text-plum-900 transition hover:border-plum-900">
+            <QrCode className="h-4 w-4" /> Programme QR
           </Link>
           <Link href={path} target="_blank" className="btn-gold min-h-11">
             View page <ExternalLink className="h-4 w-4" />
