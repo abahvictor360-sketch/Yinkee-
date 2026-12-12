@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Heart, Link2, MapPinned } from "lucide-react";
 import cheers from "../../../public/images/date-cheers.jpg";
+import { getPricing } from "@/lib/settings";
+import { formatNaira } from "@/lib/format";
 
 const steps = [
   { Icon: MapPinned, title: "Add your options", text: "Country, city, hotel, restaurant and the places you’d love to go." },
@@ -9,7 +11,8 @@ const steps = [
   { Icon: Heart, title: "See their picks", text: "Their choices show on your account. They can plan one for you too." },
 ];
 
-export function PlanDate() {
+export async function PlanDate() {
+  const { planningFees } = await getPricing();
   return (
     <section id="dates" className="relative overflow-hidden bg-plum-950 py-20 text-cream-50 sm:py-28">
       <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:gap-20">
@@ -45,7 +48,7 @@ export function PlanDate() {
               <Heart className="h-4 w-4" /> Plan a date
             </Link>
             <Link href="/pricing" className="btn-outline-light">
-              Want YIN to plan it? ₦15,000
+              Want YIN to plan it? {formatNaira(planningFees.Date)}
             </Link>
           </div>
         </div>

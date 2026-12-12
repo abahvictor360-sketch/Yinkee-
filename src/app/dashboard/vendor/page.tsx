@@ -9,6 +9,7 @@ import { formatDateShort, formatDateTime, formatNaira } from "@/lib/format";
 import { site } from "@/lib/site";
 import { isPlan, vendorColumns, vendorPlans, type Vendor } from "@/lib/vendors";
 import { VendorForm } from "./vendor-form";
+import { getPricing } from "@/lib/settings";
 
 export default function VendorDashboardPage({ searchParams }: PageProps<"/dashboard/vendor">) {
   return (
@@ -31,10 +32,13 @@ async function VendorDashboard({ searchParams }: Pick<PageProps<"/dashboard/vend
     : { data: [] };
   const enquiries = (enq ?? []) as Enquiry[];
   const wanted = isPlan(sp.plan) ? sp.plan : "starter";
+  const { vendorPlanPrices } = await getPricing();
 
-  const plan = vendorPlans[vendor?.requested_plan ?? wanted];
+  const planId = vendor?.requested_plan ?? wanted;
+  const plan = vendorPlans[planId];
+  const price = vendorPlanPrices[planId];
   const payText = vendor
-    ? `Hello YIN, I registered ${vendor.business_name} as a vendor and chose the ${plan.name} plan (${formatNaira(plan.price)}). How do I pay?`
+    ? `Hello YIN, I registered ${vendor.business_name} as a vendor and chose the ${plan.name} plan (${formatNaira(price)}). How do I pay?`
     : "";
 
   return (
@@ -59,7 +63,7 @@ async function VendorDashboard({ searchParams }: Pick<PageProps<"/dashboard/vend
             <>
               <p className="flex items-center gap-2 font-medium"><Clock className="h-5 w-5 text-gold-300" /> Waiting for payment confirmation</p>
               <p className="mt-1 text-sm text-cream-50/80">
-                You chose {plan.name} ({formatNaira(plan.price)}). Message us on WhatsApp for payment details. Your page goes live once we confirm payment.
+                You chose {plan.name} ({formatNaira(price)}). Message us on WhatsApp for payment details. Your page goes live once we confirm payment.
               </p>
               <a href={`${site.whatsapp}?text=${encodeURIComponent(payText)}`} target="_blank" rel="noopener noreferrer" className="btn-gold mt-4">
                 <WhatsAppIcon className="h-4 w-4" /> Message YIN to pay
@@ -104,6 +108,7 @@ async function VendorDashboard({ searchParams }: Pick<PageProps<"/dashboard/vend
       <VendorForm
         userId={profile.id}
         isNew={!vendor}
+        prices={vendorPlanPrices}
         approvedPlan={vendor?.status === "approved" ? vendor.plan : null}
         initial={{
           business_name: vendor?.business_name ?? "",

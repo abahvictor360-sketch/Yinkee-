@@ -8,7 +8,7 @@ import { saveVendor, type VendorState, type VendorValues } from "@/app/actions/v
 import { planIds, vendorCategories, vendorPlans, type PlanId } from "@/lib/vendors";
 import { formatNaira } from "@/lib/format";
 
-type Props = { userId: string; initial: VendorValues; approvedPlan: PlanId | null; isNew: boolean };
+type Props = { userId: string; initial: VendorValues; approvedPlan: PlanId | null; isNew: boolean; prices: Record<PlanId, number> };
 
 let k = 1;
 const key = () => k++;
@@ -24,6 +24,7 @@ function FormInner({
   initial,
   approvedPlan,
   isNew,
+  prices,
   state,
   action,
   pending,
@@ -187,7 +188,7 @@ function FormInner({
                 <label key={id} className="flex min-h-11 cursor-pointer flex-col rounded-2xl bg-cream-50 p-4 ring-1 ring-plum-900/10 transition hover:ring-plum-900/30 has-[:checked]:bg-plum-900 has-[:checked]:text-cream-50 has-[:checked]:ring-plum-900 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold-500">
                   <input type="radio" name="requested_plan" value={id} checked={plan === id} onChange={() => setPlan(id)} className="sr-only" />
                   <span className="font-display text-xl font-semibold">{p.name}</span>
-                  <span className="mt-1 text-lg font-semibold">{formatNaira(p.price)}</span>
+                  <span className="mt-1 text-lg font-semibold">{formatNaira(prices[id])}</span>
                   <span className="mt-1 text-xs opacity-75">Up to {p.photos} photos</span>
                   {approvedPlan === id && <span className="mt-2 text-xs font-medium text-gold-600">Your current plan</span>}
                 </label>

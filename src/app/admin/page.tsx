@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { setUserRole, updateQuoteStatus } from "@/app/actions/admin";
 import { reviewVendor } from "@/app/actions/vendors";
+import { getPricing } from "@/lib/settings";
 import { planIds, vendorPlans, type PlanId } from "@/lib/vendors";
 import { formatDateShort, formatDateTime, formatNaira } from "@/lib/format";
 
@@ -40,6 +41,7 @@ async function Admin() {
     supabase.from("vendors").select("id, slug, business_name, category, city, phone, requested_plan, plan, status, admin_note, created_at").order("created_at", { ascending: false }).limit(200),
   ]);
   const vendors = (vendorsRes.data ?? []) as VendorRow[];
+  const { vendorPlanPrices: vendorPrices } = await getPricing();
   const pendingVendors = vendors.filter((v) => v.status === "pending").length;
   const received = (confirmed.data ?? []).reduce((n, x) => n + Number(x.amount), 0);
   const quotes = (quotesRes.data ?? []) as Quote[];
@@ -115,7 +117,7 @@ async function Admin() {
               </td>
               <td className="px-5 py-3.5 whitespace-nowrap">
                 {vendorPlans[v.requested_plan].name}
-                <span className="block text-xs text-ink/65">{formatNaira(vendorPlans[v.requested_plan].price)}</span>
+                <span className="block text-xs text-ink/65">{formatNaira(vendorPrices[v.requested_plan])}</span>
               </td>
               <td className="px-5 py-3.5">
                 <form action={reviewVendor} className="flex flex-wrap items-center gap-2">

@@ -14,18 +14,16 @@ export type VendorCategory = (typeof vendorCategories)[number];
 export const planIds = ["starter", "featured", "premium"] as const;
 export type PlanId = (typeof planIds)[number];
 
-/** Vendor listing plans, in naira. Visibility grows with the plan. */
-export const vendorPlans: Record<PlanId, { name: string; price: number; photos: number; rank: number; perks: string[] }> = {
+/** Vendor listing plans. Visibility grows with the plan; prices are set in the admin dashboard. */
+export const vendorPlans: Record<PlanId, { name: string; photos: number; rank: number; perks: string[] }> = {
   starter: {
     name: "Starter",
-    price: 30000,
     photos: 3,
     rank: 1,
     perks: ["Your own vendor page", "Listed in the vendor directory", "Enquiries from hosts, plus WhatsApp and call buttons", "Up to 3 photos"],
   },
   featured: {
     name: "Featured",
-    price: 60000,
     photos: 6,
     rank: 2,
     perks: [
@@ -38,7 +36,6 @@ export const vendorPlans: Record<PlanId, { name: string; price: number; photos: 
   },
   premium: {
     name: "Premium",
-    price: 100000,
     photos: 12,
     rank: 3,
     perks: [

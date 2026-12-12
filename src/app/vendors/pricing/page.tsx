@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { formatNaira } from "@/lib/format";
 import { planIds, vendorPlans } from "@/lib/vendors";
+import { getPricing } from "@/lib/settings";
 
 export const metadata: Metadata = {
   title: "Vendor plans",
@@ -13,7 +14,8 @@ export const metadata: Metadata = {
 
 const icons = { starter: Store, featured: Sparkles, premium: Crown };
 
-export default function VendorPricingPage() {
+export default async function VendorPricingPage() {
+  const { vendorPlanPrices } = await getPricing();
   return (
     <>
       <SiteHeader />
@@ -39,7 +41,7 @@ export default function VendorPricingPage() {
                     <Icon className="h-6 w-6" />
                   </span>
                   <h3 className={`mt-5 font-display text-3xl font-semibold ${top ? "text-gold-300" : "text-plum-900"}`}>{p.name}</h3>
-                  <p className={`heading-display mt-3 text-5xl ${top ? "text-cream-50" : "text-plum-900"}`}>{formatNaira(p.price)}</p>
+                  <p className={`heading-display mt-3 text-5xl ${top ? "text-cream-50" : "text-plum-900"}`}>{formatNaira(vendorPlanPrices[id])}</p>
                   <ul className="mt-6 flex-1 space-y-3">
                     {p.perks.map((perk) => (
                       <li key={perk} className={`flex gap-3 text-sm ${top ? "text-cream-50/90" : "text-ink/80"}`}>
