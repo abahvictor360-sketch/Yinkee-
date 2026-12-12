@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, Plus, X } from "lucide-react";
 import { Logo } from "./logo";
-import { WhatsAppIcon } from "./icons";
 import { nav } from "@/lib/site";
 
 export function SiteHeader() {
@@ -47,8 +46,8 @@ export function SiteHeader() {
 
         <div className="hidden lg:block">
           <Link href="/#book" className="btn-gold py-2.5">
-            <WhatsAppIcon className="h-4 w-4" />
-            Plan your event
+            <Plus className="h-4 w-4" />
+            Create event
           </Link>
         </div>
 
@@ -77,8 +76,8 @@ export function SiteHeader() {
             </Link>
           ))}
           <Link href="/#book" onClick={() => setOpen(false)} className="btn-gold mt-5 w-full">
-            <WhatsAppIcon className="h-4 w-4" />
-            Plan your event
+            <Plus className="h-4 w-4" />
+            Create event
           </Link>
         </nav>
       )}
