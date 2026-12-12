@@ -1,0 +1,132 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { Loading, PageTitle, Panel, Stats, Table, Tag } from "@/components/dashboard/ui";
+import { CopyLink } from "@/components/dashboard/copy-link";
+import { requireProfile } from "@/lib/auth";
+import { getServerSupabase } from "@/lib/supabase/server";
+import { confirmContribution } from "@/app/actions/dashboard";
+import { formatDateShort, formatNaira } from "@/lib/format";
+import { DaysToGo } from "./days-to-go";
+
+export default function EventDashboardPage({ params, searchParams }: PageProps<"/dashboard/events/[id]">) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <EventDashboard params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+type Contribution = { id: string; display_name: string | null; anonymous: boolean; amount: number; message: string | null; status: string; created_at: string };
+type Rsvp = { id: string; full_name: string; party_size: number; attending: string; access_code: string | null; note: string | null; guest_of: string | null };
+
+async function EventDashboard({ params, searchParams }: Pick<PageProps<"/dashboard/events/[id]">, "params" | "searchParams">) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const profile = await requireProfile(`/dashboard/events/${id}`);
+  const supabase = await getServerSupabase();
+  if (!supabase || !/^[0-9a-f-]{36}$/.test(id)) notFound();
+
+  const { data: ev } = await supabase
+    .from("events")
+    .select("id, host_id, slug, type, title, event_date, city, venue, event_accounts(bank, account_name, account_number, position)")
+    .eq("id", id)
+    .maybeSingle();
+  // Events are publicly readable, so check ownership here as well as in RLS on the child tables.
+  if (!ev || (ev.host_id !== profile.id && profile.role !== "admin")) notFound();
+
+  const [{ data: contribs }, { data: rsvps }] = await Promise.all([
+    supabase.from("contributions").select("id, display_name, anonymous, amount, message, status, created_at").eq("event_id", id).order("created_at", { ascending: false }),
+    supabase.from("rsvps").select("id, full_name, party_size, attending, access_code, note, guest_of").eq("event_id", id).order("created_at", { ascending: false }),
+  ]);
+  const c = (contribs ?? []) as Contribution[];
+  const r = (rsvps ?? []) as Rsvp[];
+
+  const raised = c.filter((x) => x.status === "confirmed").reduce((n, x) => n + Number(x.amount), 0);
+  const pendingSum = c.filter((x) => x.status === "pending").reduce((n, x) => n + Number(x.amount), 0);
+  const attending = r.filter((x) => x.attending === "Yes").reduce((n, x) => n + x.party_size, 0);
+  const path = `/e/${ev.slug}`;
+
+  return (
+    <>
+      <Link href="/dashboard" className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm text-ink/70 hover:text-plum-900">
+        <ArrowLeft className="h-4 w-4" /> My events
+      </Link>
+
+      {sp.created === "1" && (
+        <p className="mb-6 flex items-center gap-2 rounded-2xl bg-plum-900 px-5 py-4 text-cream-50" role="status">
+          <CheckCircle2 className="h-5 w-5 text-gold-300" /> {ev.title} is live
+        </p>
+      )}
+
+      <PageTitle kicker="Host dashboard" title={ev.title}>
+        <CopyLink path={path} />
+      </PageTitle>
+      <p className="mt-3 text-ink/70">
+        {path} · {formatDateShort(ev.event_date)} · <DaysToGo date={ev.event_date} />
+      </p>
+
+      <Stats
+        items={[
+          { v: formatNaira(raised), l: "Received" },
+          { v: formatNaira(pendingSum), l: "Awaiting confirmation" },
+          { v: attending, l: "Guests attending" },
+          { v: r.length, l: "RSVPs" },
+        ]}
+      />
+
+      <Panel title="Contributions">
+        <Table head={["From", "Amount", "Message", "Status", ""]} empty="No contributions yet.">
+          {c.map((x) => (
+            <tr key={x.id}>
+              <td className="px-5 py-3.5 whitespace-nowrap">{x.anonymous ? "Anonymous" : x.display_name}</td>
+              <td className="px-5 py-3.5 font-semibold whitespace-nowrap">{formatNaira(Number(x.amount))}</td>
+              <td className="px-5 py-3.5 text-ink/75 italic">{x.message}</td>
+              <td className="px-5 py-3.5"><Tag tone={x.status === "confirmed" ? "accent" : "neutral"}>{x.status === "confirmed" ? "Confirmed" : "Pending"}</Tag></td>
+              <td className="px-5 py-3.5 text-right">
+                {x.status === "confirmed" ? (
+                  <span className="text-sm text-ink/60">Received</span>
+                ) : (
+                  <form action={confirmContribution}>
+                    <input type="hidden" name="id" value={x.id} />
+                    <input type="hidden" name="event_id" value={ev.id} />
+                    <button type="submit" className="btn-gold min-h-11 px-4 py-2 whitespace-nowrap">Confirm received</button>
+                  </form>
+                )}
+              </td>
+            </tr>
+          ))}
+        </Table>
+      </Panel>
+
+      <Panel title="Guest list">
+        <Table head={["Name", "Party", "Reply", "Code", "Note"]} empty="No RSVPs yet.">
+          {r.map((x) => (
+            <tr key={x.id}>
+              <td className="px-5 py-3.5 font-medium whitespace-nowrap">{x.full_name}</td>
+              <td className="px-5 py-3.5">{x.party_size}</td>
+              <td className="px-5 py-3.5"><Tag tone={x.attending === "Yes" ? "accent" : x.attending === "No" ? "outline" : "neutral"}>{x.attending}</Tag></td>
+              <td className="px-5 py-3.5 font-mono text-xs">{x.access_code ?? "—"}</td>
+              <td className="px-5 py-3.5 text-ink/75">{x.note ?? x.guest_of}</td>
+            </tr>
+          ))}
+        </Table>
+      </Panel>
+
+      {ev.event_accounts && ev.event_accounts.length > 0 && (
+        <Panel title="Where should contributions go?">
+          <ul className="divide-y divide-plum-900/5">
+            {[...ev.event_accounts].sort((a, b) => a.position - b.position).map((a) => (
+              <li key={a.position} className="flex flex-wrap justify-between gap-2 px-5 py-4 text-sm">
+                <span className="font-medium text-plum-900">{a.bank}</span>
+                <span className="font-mono">{a.account_number}</span>
+                <span className="text-ink/70">{a.account_name}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+    </>
+  );
+}
