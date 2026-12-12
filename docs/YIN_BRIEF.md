@@ -1,0 +1,41 @@
+# YIN — project brief
+
+YIN is the product name. It replaces the "Yinkee Ltd" prototype (`docs/reference/yinkee-prototype.html`).
+We build it page by page and feature by feature, backed by Supabase and deployed on Vercel.
+
+## What the prototype does (features to rebuild)
+
+| Screen | Purpose |
+|---|---|
+| **Home** | Hero ("Every guest. One page. No more WhatsApp groups."), event types (weddings, child naming, burials & memorials, birthdays & thanksgivings), how it works, upcoming public events, planning & ushering services, "Book us" quote form (name, phone, type, date, guests, city, services) |
+| **Browse** | Public events list with search/filter by type; private events reachable only by link |
+| **Create** | Multi-step wizard: event type → details (title, date, time, venue, city, welcome) → page sections on/off → payout bank accounts (up to 2) → visibility (listed/unlisted, contribution wall on/off, allow anonymous) → "is live" share screen (copy link, WhatsApp share) |
+| **Event page** | Kicker, title, intro, date/venue/host, live countdown, story timeline, photo groups (people + roles), programme, dress code + colours, venue + Google Maps, gift registry (mark item to avoid duplicates), contributions summary + recent wall, contact persons (WhatsApp), chat preview |
+| **Give** | Send to listed account (copy number) → "I've sent it" with amount, quick amounts, show as named/anonymous, message → pending until host confirms → public wall |
+| **Chat** | One chat per event; join with just a name; pinned host message; online count |
+| **RSVP** | Name, phone, attending, party size, guest of (bride/groom side etc.), notes → access code for ushers at the gate |
+| **Dashboard** | Host view: link, countdown, stats, confirm contributions, RSVPs, manage content |
+| **Plan & budget** | Budget planner |
+| **Vendors & venues** | Directory |
+
+Demo events: wedding (Raph & Blessing), naming, burial. Currency ₦. Contact: 0813 361 8599, WhatsApp.
+
+## Visual style (from `docs/reference/style-reference.jpg`)
+
+Use the *style* only — layout rhythm, palette, typography. Not the reference company's name, logo or copy; all branding is YIN.
+
+- **Palette:** deep plum / aubergine backgrounds (~`#3a0f2e` → `#5a1846`), warm gold accents (~`#d4a64a`, button fill ~`#f3c969`), cream/ivory light sections (~`#faf5ee`), dark plum text on cream.
+- **Type:** elegant serif display headings, gold italic for hero lines; clean sans for body and nav.
+- **Section labels:** small uppercase gold eyebrow text flanked by thin gold rules ("— OUR SERVICES —").
+- **Hero:** dark plum left with large italic serif headline, pipe-separated event types, gold pill primary button + outlined secondary; full-bleed event photo right, fading into plum.
+- **Cards:** rounded image cards; services cards with circular gold-outlined icon badge overlapping the photo bottom.
+- **Gallery:** filter pills (active = plum filled, others outlined), row of rounded photos.
+- **CTA band:** plum with gold botanical line-art flourishes, WhatsApp gold pill, contact list with gold icons.
+- **Footer:** plum, 4 columns with gold headings, gold-outlined social icons, thin gold divider, copyright row.
+- Alternating dark (plum) / light (cream) sections; generous spacing; soft shadows; photos warm and glowing.
+
+## Stack (planned)
+
+- Next.js (App Router) + TypeScript + Tailwind, deployed to Vercel (team: abahvictor360-3017's projects).
+- Supabase: Postgres + Auth (hosts) + Storage (photos) + Realtime (chat, wall). RLS on every table.
+- Images provided by the owner; backgrounds removed where needed.
