@@ -6,6 +6,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { requireAdmin, requireProfile } from "@/lib/auth";
 import { eventFee, getPricing } from "@/lib/settings";
 import { paystackConfigured, startPayment } from "@/lib/paystack";
+import { flutterwaveConfigured, flutterwaveRef, startFlutterwavePayment } from "@/lib/flutterwave";
 import { siteOrigin } from "@/lib/site-origin";
 
 const str = (v: FormDataEntryValue | null, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -15,7 +16,7 @@ async function ownEvent(eventId: string) {
   const profile = await requireProfile(`/dashboard/events/${eventId}/publish`);
   const supabase = await getServerSupabase();
   if (!supabase || !isId(eventId)) return null;
-  const { data } = await supabase.from("events").select("id, host_id, type, payment_status").eq("id", eventId).maybeSingle();
+  const { data } = await supabase.from("events").select("id, host_id, type, title, payment_status").eq("id", eventId).maybeSingle();
   if (!data || data.host_id !== profile.id) return null;
   const { planningFees } = await getPricing();
   return { supabase, profile, event: data, fee: eventFee(data.type as string, planningFees) };
@@ -33,6 +34,21 @@ export async function payWithPaystack(formData: FormData) {
     metadata: { event_id: eventId },
   });
   redirect(url ?? `/dashboard/events/${eventId}/publish?error=paystack`);
+}
+
+export async function payWithFlutterwave(formData: FormData) {
+  const eventId = str(formData.get("event_id"), 36);
+  const own = await ownEvent(eventId);
+  if (!own || !flutterwaveConfigured || ["paid", "waived"].includes(own.event.payment_status as string)) redirect(`/dashboard/events/${eventId}/publish`);
+  const url = await startFlutterwavePayment({
+    email: own.profile.email,
+    name: own.profile.full_name ?? "",
+    amountNaira: own.fee,
+    txRef: flutterwaveRef(eventId),
+    redirectUrl: `${await siteOrigin()}/api/flutterwave/callback`,
+    title: `Publish ${own.event.title as string}`,
+  });
+  redirect(url ?? `/dashboard/events/${eventId}/publish?error=flutterwave`);
 }
 
 export type TransferState = { status: "idle" } | { status: "sent"; at: number } | { status: "error"; message: string; at: number };

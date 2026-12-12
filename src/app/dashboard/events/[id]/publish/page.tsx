@@ -9,7 +9,8 @@ import { requireProfile } from "@/lib/auth";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { eventFee, getPaymentAccount, getPricing } from "@/lib/settings";
 import { paystackConfigured } from "@/lib/paystack";
-import { payWithPaystack } from "@/app/actions/event-payment";
+import { flutterwaveConfigured } from "@/lib/flutterwave";
+import { payWithFlutterwave, payWithPaystack } from "@/app/actions/event-payment";
 import { formatNaira } from "@/lib/format";
 import { site } from "@/lib/site";
 import { TransferForm } from "./transfer-form";
@@ -68,17 +69,28 @@ async function Publish({ params, searchParams }: Pick<PageProps<"/dashboard/even
               <Clock className="mt-0.5 h-4 w-4 shrink-0" /> We’re confirming your payment{ev.payment_ref ? ` (${ev.payment_ref})` : ""}. Your page goes live as soon as we do.
             </p>
           )}
-          {sp.error === "paystack" && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">We couldn’t start the online payment. Please try again or pay by transfer.</p>}
+          {(sp.error === "paystack" || sp.error === "flutterwave") && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">We couldn’t start the online payment. Please try again or pay by transfer.</p>}
+          {sp.error === "cancelled" && <p role="status" className="mt-4 rounded-xl bg-cream-50 px-4 py-3 text-sm text-plum-900 ring-1 ring-plum-900/10">The payment was cancelled. You weren’t charged. Try again whenever you’re ready.</p>}
           {sp.error === "amount" && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">The amount paid was less than the fee. Message us on WhatsApp and we’ll sort it out.</p>}
 
-          {paystackConfigured && (
+          {(paystackConfigured || flutterwaveConfigured) && (
             <section className="mt-6 rounded-[1.75rem] bg-white p-6 shadow-sm ring-1 ring-plum-900/5">
               <h2 className="heading-display flex items-center gap-2 text-2xl text-plum-900"><CreditCard className="h-5 w-5 text-gold-600" /> Pay online</h2>
-              <p className="mt-1 text-sm text-ink/70">Card, bank transfer or USSD through Paystack. Your page goes live straight away.</p>
-              <form action={payWithPaystack} className="mt-4">
-                <input type="hidden" name="event_id" value={ev.id} />
-                <button type="submit" className="btn-gold">Pay {formatNaira(fee)} now</button>
-              </form>
+              <p className="mt-1 text-sm text-ink/70">Card, bank transfer or USSD. Your page goes live as soon as the payment goes through.</p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                {paystackConfigured && (
+                  <form action={payWithPaystack}>
+                    <input type="hidden" name="event_id" value={ev.id} />
+                    <button type="submit" className="btn-gold">Pay {formatNaira(fee)} with Paystack</button>
+                  </form>
+                )}
+                {flutterwaveConfigured && (
+                  <form action={payWithFlutterwave}>
+                    <input type="hidden" name="event_id" value={ev.id} />
+                    <button type="submit" className={paystackConfigured ? "btn-plum" : "btn-gold"}>Pay {formatNaira(fee)} with Flutterwave</button>
+                  </form>
+                )}
+              </div>
             </section>
           )}
 

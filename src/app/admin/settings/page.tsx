@@ -9,6 +9,7 @@ import { smsConfigured, smsProviderName } from "@/lib/sms";
 import { adminConfigured } from "@/lib/supabase/admin";
 import { deleteBudgetItem, saveBudgetItem } from "@/app/actions/admin-settings";
 import { paystackConfigured } from "@/lib/paystack";
+import { flutterwaveConfigured } from "@/lib/flutterwave";
 import { PaymentAccountForm, PlanningFeesForm, VendorPricesForm } from "./price-forms";
 
 export default function AdminSettingsPage() {
@@ -43,7 +44,16 @@ async function AdminSettings() {
     { ok: smsConfigured, label: "SMS service", detail: smsConfigured ? `${smsProviderName} connected` : "Not connected. Add TERMII_API_KEY in Vercel to send SMS reminders." },
     { ok: adminConfigured, label: "Database secret key", detail: adminConfigured ? "Set" : "Not set. Add SUPABASE_SECRET_KEY in Vercel so automatic reminders can run." },
     { ok: Boolean(process.env.CRON_SECRET), label: "Daily reminder job", detail: process.env.CRON_SECRET ? "Scheduled for 8am Lagos time" : "CRON_SECRET is not set" },
-    { ok: paystackConfigured && adminConfigured, label: "Online payments", detail: paystackConfigured ? (adminConfigured ? "Paystack connected" : "Paystack key set. Also add SUPABASE_SECRET_KEY so paid events go live by themselves.") : "Not connected. Add PAYSTACK_SECRET_KEY in Vercel to take card payments. Hosts can still pay by transfer." },
+    (() => {
+      const providers = [paystackConfigured && "Paystack", flutterwaveConfigured && "Flutterwave"].filter(Boolean).join(" and ");
+      return {
+        ok: Boolean(providers) && adminConfigured,
+        label: "Online payments",
+        detail: providers
+          ? adminConfigured ? `${providers} connected` : `${providers} key set. Also add SUPABASE_SECRET_KEY so paid events go live by themselves.`
+          : "Not connected. Add PAYSTACK_SECRET_KEY or FLUTTERWAVE_SECRET_KEY in Vercel to take card payments. Hosts can still pay by transfer.",
+      };
+    })(),
   ];
 
   return (
