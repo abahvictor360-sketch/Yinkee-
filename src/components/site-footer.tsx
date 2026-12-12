@@ -21,7 +21,7 @@ export function SiteFooter() {
           <ul className="space-y-1">
             {nav.map((n) => (
               <li key={n.href}>
-                <Link href={n.href} className="inline-flex min-h-9 items-center text-sm hover:text-gold-300">
+                <Link href={n.href} prefetch={n.href.startsWith("/dashboard") ? false : undefined} className="inline-flex min-h-9 items-center text-sm hover:text-gold-300">
                   {n.label}
                 </Link>
               </li>

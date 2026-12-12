@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { getCurrentProfile } from "@/lib/auth";
 import { Logo } from "@/components/logo";
 import { AuthForm } from "./auth-form";
 
@@ -40,6 +42,9 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
 
 async function AuthFormWithParams({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
   const sp = await searchParams;
-  const next = typeof sp.next === "string" ? sp.next : "/dashboard";
+  const raw = typeof sp.next === "string" ? sp.next : "/dashboard";
+  const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/dashboard";
+  // Already signed in: go straight where they were heading.
+  if (await getCurrentProfile()) redirect(next);
   return <AuthForm next={next} linkError={sp.error === "link"} />;
 }

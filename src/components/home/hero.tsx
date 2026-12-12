@@ -36,7 +36,7 @@ export function Hero() {
           </p>
 
           <div className="mt-9 flex flex-wrap gap-4">
-            <Link href="/dashboard/new" className="btn-gold">
+            <Link href="/dashboard/new" prefetch={false} className="btn-gold">
               Create your event page
               <ArrowRight className="h-4 w-4" />
             </Link>

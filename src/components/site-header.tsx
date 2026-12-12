@@ -35,6 +35,7 @@ export function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={item.href.startsWith("/dashboard") ? false : undefined}
               className="relative py-2 text-[0.92rem] text-cream-50/90 transition after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-gold-400 after:transition hover:text-gold-300 hover:after:scale-x-100"
             >
               {item.label}
@@ -43,7 +44,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="hidden lg:block">
-          <Link href="/dashboard/new" className="btn-gold py-2.5">
+          <Link href="/dashboard/new" prefetch={false} className="btn-gold py-2.5">
             <Plus className="h-4 w-4" />
             Create event
           </Link>
@@ -67,13 +68,14 @@ export function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={item.href.startsWith("/dashboard") ? false : undefined}
               onClick={() => setOpen(false)}
               className="flex min-h-12 items-center border-b border-cream-50/10 text-cream-50/90 hover:text-gold-300"
             >
               {item.label}
             </Link>
           ))}
-          <Link href="/dashboard/new" onClick={() => setOpen(false)} className="btn-gold mt-5 w-full">
+          <Link href="/dashboard/new" prefetch={false} onClick={() => setOpen(false)} className="btn-gold mt-5 w-full">
             <Plus className="h-4 w-4" />
             Create event
           </Link>
