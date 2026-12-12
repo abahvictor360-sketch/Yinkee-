@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Logo } from "@/components/logo";
 import { AuthForm } from "./auth-form";
-import { supabaseConfigured } from "@/lib/supabase/env";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -30,11 +29,6 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           </div>
           <h1 className="heading-display text-4xl text-plum-900">My dashboard</h1>
           <p className="mt-2 mb-8 text-sm text-ink/70">Sign in to manage your events, guests and contributions.</p>
-          {!supabaseConfigured && (
-            <p className="mb-6 rounded-xl bg-gold-100 px-4 py-3 text-sm text-plum-900">
-              Accounts open as soon as the database is connected.
-            </p>
-          )}
           <Suspense>
             <AuthFormWithParams searchParams={searchParams} />
           </Suspense>

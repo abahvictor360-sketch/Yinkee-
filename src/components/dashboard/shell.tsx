@@ -4,7 +4,6 @@ import { CalendarHeart, LayoutDashboard, LogOut, Plus, ShieldCheck } from "lucid
 import { Logo } from "../logo";
 import { signOut } from "@/app/actions/auth";
 import { getCurrentProfile } from "@/lib/auth";
-import { supabaseConfigured } from "@/lib/supabase/env";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
@@ -31,11 +30,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <main className="min-w-0 px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
-        {!supabaseConfigured && (
-          <p className="mb-8 rounded-2xl bg-gold-100 px-5 py-4 text-sm text-plum-900">
-            The database is not connected yet, so there is no data to show.
-          </p>
-        )}
         {children}
       </main>
     </div>

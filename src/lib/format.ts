@@ -18,3 +18,6 @@ export function slugify(s: string) {
     .replace(/^-|-$/g, "")
     .slice(0, 60) || "event";
 }
+
+/** Links look like /e/raph-and-blessing: lowercase letters, numbers and single hyphens. */
+export const isValidSlug = (s: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s) && s.length >= 3 && s.length <= 60;

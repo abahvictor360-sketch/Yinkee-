@@ -4,12 +4,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
-import { slugify } from "@/lib/format";
+import { isValidSlug, slugify } from "@/lib/format";
+import { samplePages } from "@/lib/event-page";
 import { eventTypes, listingOptions, sectionsByType, wallOptions, type EventType } from "@/lib/event-options";
 
 export type CreateState = { status: "idle" } | { status: "error"; message: string; attempt: number };
 
 const str = (v: FormDataEntryValue | null, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+// Sample pages keep their links.
+const reserved = new Set(samplePages.map((p) => p.slug));
 
 export async function createEvent(prev: CreateState, formData: FormData): Promise<CreateState> {
   const attempt = (prev.status === "error" ? prev.attempt : 0) + 1;
@@ -53,10 +56,20 @@ export async function createEvent(prev: CreateState, formData: FormData): Promis
     accounts.push({ position: n, bank, account_name: name, account_number: num });
   }
 
-  // Unique, readable link: couple-names, then couple-names-2, -3…
-  const base = slugify(title);
+  const hostName = str(formData.get("host_name"), 120);
+  const wanted = str(formData.get("slug"), 60).toLowerCase();
+  if (wanted && !isValidSlug(wanted)) return fail("Your link can use lowercase letters, numbers and hyphens, 3 to 60 characters.");
+  if (wanted && reserved.has(wanted)) return fail("That link is taken. Try another.");
+
+  // Unique, readable link: the one the host chose, else couple-names, couple-names-2, -3…
+  if (wanted) {
+    const { data: clash } = await supabase.from("events").select("id").eq("slug", wanted).maybeSingle();
+    if (clash) return fail("That link is taken. Try another.");
+  }
+  const base = wanted || slugify(title);
   const { data: taken } = await supabase.from("events").select("slug").like("slug", `${base}%`);
   const used = new Set((taken ?? []).map((r) => r.slug as string));
+  for (const r of reserved) used.add(r);
   let slug = base;
   for (let i = 2; used.has(slug); i++) slug = `${base}-${i}`;
 
@@ -67,6 +80,8 @@ export async function createEvent(prev: CreateState, formData: FormData): Promis
       slug,
       type,
       title,
+      host_name: hostName || profile.full_name || null,
+      has_sides: type === "Wedding",
       event_date: date,
       start_time: time || null,
       venue: venue || null,
@@ -81,6 +96,7 @@ export async function createEvent(prev: CreateState, formData: FormData): Promis
     .single();
   if (error || !event) {
     console.error("create event failed", error);
+    if (error?.code === "23505") return fail("That link is taken. Try another.");
     return fail("We couldn’t save your event. Please try again.");
   }
 

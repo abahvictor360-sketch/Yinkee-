@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ExternalLink, Palette } from "lucide-react";
 import { Loading, PageTitle, Panel, Stats, Table, Tag } from "@/components/dashboard/ui";
-import { CopyLink } from "@/components/dashboard/copy-link";
+import { CopyLink, ShareWhatsApp } from "@/components/dashboard/copy-link";
 import { requireProfile } from "@/lib/auth";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { confirmContribution } from "@/app/actions/dashboard";
@@ -55,13 +55,25 @@ async function EventDashboard({ params, searchParams }: Pick<PageProps<"/dashboa
       </Link>
 
       {sp.created === "1" && (
-        <p className="mb-6 flex items-center gap-2 rounded-2xl bg-plum-900 px-5 py-4 text-cream-50" role="status">
-          <CheckCircle2 className="h-5 w-5 text-gold-300" /> {ev.title} is live
-        </p>
+        <div className="mb-6 rounded-2xl bg-plum-900 px-5 py-4 text-cream-50" role="status">
+          <p className="flex items-center gap-2 font-medium">
+            <CheckCircle2 className="h-5 w-5 text-gold-300" /> {ev.title} is live
+          </p>
+          <p className="mt-1 text-sm text-cream-50/80">Share this one link with everyone. They can read the page, RSVP and send contributions without installing anything.</p>
+        </div>
       )}
 
       <PageTitle kicker="Host dashboard" title={ev.title}>
-        <CopyLink path={path} />
+        <div className="flex flex-wrap gap-2">
+          <CopyLink path={path} />
+          <ShareWhatsApp path={path} title={ev.title} />
+          <Link href={`/dashboard/events/${ev.id}/edit`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-plum-900/25 px-5 text-sm font-medium text-plum-900 transition hover:border-plum-900">
+            <Palette className="h-4 w-4" /> Customise page
+          </Link>
+          <Link href={path} target="_blank" className="btn-gold min-h-11">
+            View page <ExternalLink className="h-4 w-4" />
+          </Link>
+        </div>
       </PageTitle>
       <p className="mt-3 text-ink/70">
         {path} · {formatDateShort(ev.event_date)} · <DaysToGo date={ev.event_date} />

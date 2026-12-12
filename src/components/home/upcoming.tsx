@@ -25,7 +25,7 @@ export function Upcoming() {
           {sampleEvents.map((e) => (
             <li
               key={e.slug}
-              className="group overflow-hidden rounded-3xl bg-white shadow-lg shadow-plum-900/5 ring-1 ring-plum-900/5 transition hover:-translate-y-1 hover:shadow-xl"
+              className="group relative overflow-hidden rounded-3xl bg-white focus-within:ring-2 focus-within:ring-gold-500 shadow-lg shadow-plum-900/5 ring-1 ring-plum-900/5 transition hover:-translate-y-1 hover:shadow-xl"
             >
               <div className="relative aspect-[16/11] overflow-hidden">
                 <Image
@@ -42,7 +42,11 @@ export function Upcoming() {
                   {e.type}
                   <InDays date={`${e.date}T11:00:00+01:00`} />
                 </p>
-                <h3 className="mt-2 font-display text-2xl font-semibold text-plum-900">{e.title}</h3>
+                <h3 className="mt-2 font-display text-2xl font-semibold text-plum-900">
+                  <Link href={`/e/${e.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none">
+                    {e.title}
+                  </Link>
+                </h3>
                 <p className="mt-1.5 text-sm text-ink/70">
                   {fmt.format(new Date(`${e.date}T12:00:00Z`))} · {e.city}
                 </p>

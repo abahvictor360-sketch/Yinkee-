@@ -43,7 +43,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="hidden lg:block">
-          <Link href="/#book" className="btn-gold py-2.5">
+          <Link href="/dashboard/new" className="btn-gold py-2.5">
             <Plus className="h-4 w-4" />
             Create event
           </Link>
@@ -73,7 +73,7 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
-          <Link href="/#book" onClick={() => setOpen(false)} className="btn-gold mt-5 w-full">
+          <Link href="/dashboard/new" onClick={() => setOpen(false)} className="btn-gold mt-5 w-full">
             <Plus className="h-4 w-4" />
             Create event
           </Link>

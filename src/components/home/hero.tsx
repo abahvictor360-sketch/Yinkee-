@@ -36,11 +36,11 @@ export function Hero() {
           </p>
 
           <div className="mt-9 flex flex-wrap gap-4">
-            <Link href="/#book" className="btn-gold">
+            <Link href="/dashboard/new" className="btn-gold">
               Create your event page
               <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link href="/#events" className="btn-outline-light">
+            <Link href="/e/raph-and-blessing" className="btn-outline-light">
               <Play className="h-3.5 w-3.5 fill-current" />
               See Raph &amp; Blessing’s wedding
             </Link>
