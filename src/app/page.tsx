@@ -7,6 +7,7 @@ import { Gallery } from "@/components/home/gallery";
 import { Upcoming } from "@/components/home/upcoming";
 import { Services } from "@/components/home/services";
 import { Book } from "@/components/home/book";
+import { PlanDate } from "@/components/home/plan-date";
 
 export default function Home() {
   return (
@@ -17,6 +18,7 @@ export default function Home() {
         <Occasions />
         <About />
         <Upcoming />
+        <PlanDate />
         <Services />
         <Gallery />
         <Book />
