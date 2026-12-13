@@ -7,6 +7,7 @@ import { supabaseUrl } from "@/lib/supabase/env";
 import { isValidSlug } from "@/lib/format";
 import { samplePages } from "@/lib/event-page";
 import { sectionsByType, type EventType } from "@/lib/event-options";
+import { cleanGames, cleanSocials, confettiTypes } from "@/lib/page-extras";
 
 export type EditState = { status: "idle" } | { status: "saved"; slug: string; at: number } | { status: "error"; message: string; at: number };
 
@@ -69,6 +70,18 @@ export async function updateEventPage(prev: EditState, formData: FormData): Prom
     gallery = [];
   }
 
+  const memory = str(formData.get("memory_photo_url"), 500);
+  if (memory && !isOurPhoto(memory)) return fail("Upload the memorable photo again.");
+  const json = (k: string, max: number) => {
+    try {
+      return JSON.parse(str(formData.get(k), max) || "null");
+    } catch {
+      return null;
+    }
+  };
+  const socials = cleanSocials(json("socials", 4000));
+  const games = cleanGames(json("games", 20000), isOurPhoto);
+
   const colors = list(formData.get("colors"), { name: 30, hex: 7 }, 6).filter((c) => c.name && /^#[0-9a-f]{6}$/i.test(c.hex));
   const contacts = list(formData.get("contacts"), { name: 80, role: 80, phone: 30 }, 6).filter((c) => c.name || c.phone);
   if (contacts.some((c) => !c.name || !/^[+\d][\d\s-]{6,}$/.test(c.phone))) return fail("Each contact person needs a name and a phone number.");
@@ -98,6 +111,11 @@ export async function updateEventPage(prev: EditState, formData: FormData): Prom
       colors,
       contacts,
       has_sides: formData.get("has_sides") === "on",
+      memory_photo_url: memory || null,
+      memory_caption: str(formData.get("memory_caption"), 200) || null,
+      socials,
+      games,
+      confetti: confettiTypes.includes(type) ? formData.get("confetti") === "on" : true,
       sections_off: allowed.filter((s) => !on.has(s)),
       updated_at: new Date().toISOString(),
     })

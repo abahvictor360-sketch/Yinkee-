@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CalendarDays, Gift, MapPin, Navigation, Phone } from "lucide-react";
+import { AtSign, CalendarDays, Gift, Hash, MapPin, Navigation, Phone } from "lucide-react";
 import { Botanical, WhatsAppIcon } from "@/components/icons";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -13,6 +13,10 @@ import { RsvpForm } from "@/components/event/rsvp-form";
 import { GiveForm } from "@/components/event/give-form";
 import { loadEventPage, loadEventPageForViewer } from "@/lib/load-event";
 import { DraftBar } from "@/components/event/draft-bar";
+import { Confetti, ConfettiButton } from "@/components/event/confetti";
+import { Wishes } from "@/components/event/wishes";
+import { Games } from "@/components/event/games";
+import { confettiTypes, hasGames, socialLabel, socialUrl, wishesCopy } from "@/lib/page-extras";
 import { copyFor, eventStart, groupNotes, isOn, mapUrl, type EventPage } from "@/lib/event-page";
 import { formatDateShort, formatNaira } from "@/lib/format";
 
@@ -54,11 +58,16 @@ async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">)
   const groups = [...new Set(ev.people.map((p) => p.group || "Family"))];
   const showGive = isOn(ev, "give") && ev.accounts.length > 0;
   const showRsvp = isOn(ev, "rsvp");
+  const galleryUrls = ev.gallery.filter((g): g is string => typeof g === "string");
+  const showGames = ev.type !== "Burial" && hasGames(ev.games, galleryUrls.length);
+  const showWishes = isOn(ev, "wishes");
+  const wish = wishesCopy[ev.type];
 
   return (
     <>
       <SiteHeader />
       <DraftBar ev={ev} />
+      {ev.confetti && confettiTypes.includes(ev.type) && <Confetti />}
       <main className="overflow-x-clip">
         {/* ── Hero ── */}
         <section id="top" className="ev-velvet relative grid min-h-dvh place-items-center overflow-hidden px-6 pt-28 pb-24 text-center text-cream-50">
@@ -101,6 +110,7 @@ async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">)
                   <Gift className="h-4 w-4" /> {copy.giveShort}
                 </a>
               )}
+              {ev.confetti && confettiTypes.includes(ev.type) && <ConfettiButton />}
             </div>
           </div>
         </section>
@@ -134,6 +144,22 @@ async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">)
               ))}
             </ol>
           </Section>
+        )}
+
+        {/* ── A memorable photo ── */}
+        {ev.memoryPhoto && (
+          <section className="bg-cream-100 px-6 py-20 sm:py-24" aria-label={ev.memoryCaption || "A memorable photo"}>
+            <figure className="mx-auto max-w-3xl">
+              <div className="relative rotate-[-1.2deg] rounded-[4px] bg-white p-3 pb-16 shadow-[0_30px_60px_-25px_rgba(34,7,27,0.55)] ring-1 ring-plum-900/10 transition hover:rotate-0 sm:p-4 sm:pb-20">
+                <div className="relative aspect-[4/3] overflow-hidden bg-cream-200">
+                  <EventPhoto src={ev.memoryPhoto} alt={ev.memoryCaption || `A memorable photo from ${ev.title}`} sizes="(min-width: 768px) 720px, 92vw" />
+                </div>
+                <figcaption className="absolute inset-x-4 bottom-4 text-center font-display text-2xl text-plum-900 italic sm:bottom-6 sm:text-3xl">
+                  {ev.memoryCaption || (ev.type === "Burial" ? "Forever in our hearts" : "A moment to remember")}
+                </figcaption>
+              </div>
+            </figure>
+          </section>
         )}
 
         {/* ── Photographs ── */}
@@ -218,8 +244,28 @@ async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">)
           </Section>
         )}
 
+        {/* ── Games ── */}
+        {showGames && (
+          <section id="games" className="relative overflow-hidden bg-gradient-to-b from-plum-900 to-plum-950 px-6 py-20 text-cream-50 sm:py-24" aria-labelledby="games-title">
+            <div className="relative mx-auto max-w-6xl">
+              <div className="mb-10 text-center">
+                <p className="eyebrow justify-center text-gold-300">While you wait</p>
+                <h2 id="games-title" className="heading-display mt-3 text-4xl sm:text-5xl">Play a game</h2>
+              </div>
+              <Games games={ev.games} photos={galleryUrls} quizTitle={ev.type === "Child naming" ? "How well do you know the family?" : ev.type === "Birthday" ? `How well do you know ${ev.title.split(" ")[0]}?` : "How well do you know us?"} />
+            </div>
+          </section>
+        )}
+
         {/* ── Give ── */}
         {showGive && <Give ev={ev} />}
+
+        {/* ── Wishes / condolences ── */}
+        {showWishes && (
+          <Section id="wishes" title={wish.title} note={wish.note} tone="cream">
+            <Wishes slug={ev.slug} copy={wish} wishes={ev.wishes} mourning={ev.type === "Burial"} />
+          </Section>
+        )}
 
         {/* ── RSVP ── */}
         {showRsvp && (
@@ -227,6 +273,27 @@ async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">)
             <div className="mx-auto max-w-2xl rounded-[1.75rem] bg-white p-6 shadow-sm ring-1 ring-plum-900/5 sm:p-9">
               <RsvpForm slug={ev.slug} title={ev.title} dateShort={dateShort} hasSides={ev.hasSides} giveWord={ev.type === "Burial" ? "condolence contribution" : "gift"} />
             </div>
+          </Section>
+        )}
+
+        {/* ── Social media ── */}
+        {ev.socials.length > 0 && (
+          <Section id="follow" title="Follow along" note={ev.type === "Burial" ? "Share your memories and tributes." : "Share your photos and tag us."} tone="white">
+            <ul className="flex flex-wrap justify-center gap-3">
+              {ev.socials.map((s) => (
+                <li key={s.platform + s.handle}>
+                  <a href={socialUrl(s)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-3 rounded-full bg-cream-50 py-2 pr-5 pl-2 ring-1 ring-plum-900/10 transition hover:bg-plum-900 hover:text-cream-50 [&:hover_.ico]:bg-gold-300 [&:hover_.ico]:text-plum-950">
+                    <span className="ico grid h-9 w-9 place-items-center rounded-full bg-plum-900 text-gold-300 transition">
+                      {s.platform === "Hashtag" ? <Hash className="h-4 w-4" /> : <AtSign className="h-4 w-4" />}
+                    </span>
+                    <span className="text-left leading-tight">
+                      <span className="block text-xs text-current opacity-70">{s.platform}</span>
+                      <span className="block font-medium">{socialLabel(s)}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </Section>
         )}
 

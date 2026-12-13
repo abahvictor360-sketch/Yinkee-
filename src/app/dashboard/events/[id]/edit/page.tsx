@@ -7,6 +7,7 @@ import { Loading, PageTitle } from "@/components/dashboard/ui";
 import { requireProfile } from "@/lib/auth";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { eventTypes, type EventType } from "@/lib/event-options";
+import { cleanGames, cleanSocials } from "@/lib/page-extras";
 import { PageEditor, type EditorEvent } from "./editor";
 
 export const metadata: Metadata = { title: "Customise your page" };
@@ -29,7 +30,7 @@ async function Editor({ params }: Pick<PageProps<"/dashboard/events/[id]/edit">,
 
   const { data: e } = await supabase
     .from("events")
-    .select("id, host_id, slug, type, title, subtitle, host_name, event_date, start_time, venue, city, address, intro, cover_url, gallery, story, people, programme, dress_note, colors, contacts, has_sides, sections_off")
+    .select("id, host_id, slug, type, title, subtitle, host_name, event_date, start_time, venue, city, address, intro, cover_url, gallery, story, people, programme, dress_note, colors, contacts, has_sides, sections_off, memory_photo_url, memory_caption, socials, games, confetti")
     .eq("id", id)
     .maybeSingle();
   if (!e || (e.host_id !== profile.id && profile.role !== "admin")) notFound();
@@ -57,6 +58,11 @@ async function Editor({ params }: Pick<PageProps<"/dashboard/events/[id]/edit">,
     contacts: arr(e.contacts),
     hasSides: !!e.has_sides,
     sectionsOff: arr<string>(e.sections_off),
+    memoryPhoto: e.memory_photo_url ?? "",
+    memoryCaption: e.memory_caption ?? "",
+    socials: cleanSocials(e.socials),
+    games: cleanGames(e.games),
+    confetti: e.confetti !== false,
   };
 
   return (

@@ -2,10 +2,11 @@
 
 import { useActionState, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ExternalLink, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
+import { Check, ExternalLink, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
 import { updateEventPage, type EditState } from "@/app/actions/event-page";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { sectionsByType, titleLabels, type EventType } from "@/lib/event-options";
+import { confettiTypes, socialPlatforms, type Games, type QuizItem, type SocialItem, type SocialPlatform } from "@/lib/page-extras";
 import { pageCopy, type ColorItem, type ContactItem, type PersonItem, type ProgrammeItem, type StoryItem } from "@/lib/event-page";
 
 export type EditorEvent = {
@@ -31,6 +32,11 @@ export type EditorEvent = {
   contacts: ContactItem[];
   hasSides: boolean;
   sectionsOff: string[];
+  memoryPhoto: string;
+  memoryCaption: string;
+  socials: SocialItem[];
+  games: Games;
+  confetti: boolean;
 };
 
 const noop = () => () => {};
@@ -53,6 +59,9 @@ export function PageEditor({ ev, userId }: { ev: EditorEvent; userId: string }) 
   const [colors, setColors] = useState<ColorItem[]>(ev.colors);
   const [contacts, setContacts] = useState<ContactItem[]>(ev.contacts);
   const [slug, setSlug] = useState(ev.slug);
+  const [memoryPhoto, setMemoryPhoto] = useState(ev.memoryPhoto);
+  const [socials, setSocials] = useState<SocialItem[]>(ev.socials);
+  const [games, setGames] = useState<Games>(ev.games);
   const origin = useSyncExternalStore(noop, () => window.location.host, () => "");
   const [uploading, setUploading] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState("");
@@ -63,11 +72,11 @@ export function PageEditor({ ev, userId }: { ev: EditorEvent; userId: string }) 
     if (state.status !== "idle") status.current?.focus();
   }, [state]);
 
-  async function upload(files: FileList | null, kind: "cover" | "gallery") {
+  async function upload(files: FileList | null, kind: "cover" | "gallery" | "memory" | "puzzle") {
     setUploadError("");
     const supabase = getBrowserSupabase();
     if (!supabase || !files?.length) return;
-    const room = kind === "cover" ? 1 : 12 - gallery.length;
+    const room = kind === "gallery" ? 12 - gallery.length : 1;
     const picked = Array.from(files).slice(0, Math.max(0, room));
     if (!picked.length) return setUploadError("You can add up to 12 photos.");
     setUploading(kind);
@@ -91,6 +100,8 @@ export function PageEditor({ ev, userId }: { ev: EditorEvent; userId: string }) 
       urls.push(supabase.storage.from("event-media").getPublicUrl(path).data.publicUrl);
     }
     if (kind === "cover" && urls[0]) setCover(urls[0]);
+    if (kind === "memory" && urls[0]) setMemoryPhoto(urls[0]);
+    if (kind === "puzzle" && urls[0]) setGames((g) => ({ ...g, puzzle: true, puzzlePhoto: urls[0] }));
     if (kind === "gallery") setGallery((g) => [...g, ...urls].slice(0, 12));
     setUploading(null);
   }
@@ -105,6 +116,9 @@ export function PageEditor({ ev, userId }: { ev: EditorEvent; userId: string }) 
       <input type="hidden" name="programme" value={JSON.stringify(programme)} />
       <input type="hidden" name="colors" value={JSON.stringify(colors)} />
       <input type="hidden" name="contacts" value={JSON.stringify(contacts)} />
+      <input type="hidden" name="memory_photo_url" value={memoryPhoto} />
+      <input type="hidden" name="socials" value={JSON.stringify(socials)} />
+      <input type="hidden" name="games" value={JSON.stringify(games)} />
 
       <Card title="Your link" note="Share this one link with everyone.">
         <label className="block">
@@ -192,6 +206,25 @@ export function PageEditor({ ev, userId }: { ev: EditorEvent; userId: string }) 
         )}
       </Card>
 
+      <Card title="A memorable photo" note="One special picture, shown large on its own with a caption. JPG, PNG or WebP, under 5 MB.">
+        <div className="grid gap-5 sm:grid-cols-[12rem_1fr] sm:items-start">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-cream-100 ring-1 ring-plum-900/10">
+            {memoryPhoto ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={memoryPhoto} alt="Memorable photo" className="h-full w-full object-cover" />
+                <IconButton label="Remove memorable photo" onClick={() => setMemoryPhoto("")} />
+              </>
+            ) : (
+              <UploadTile label="Add a memorable photo" busy={uploading === "memory"} onFiles={(f) => upload(f, "memory")} />
+            )}
+          </div>
+          <Field label="Caption">
+            <input name="memory_caption" defaultValue={ev.memoryCaption} maxLength={200} placeholder={ev.type === "Burial" ? "Forever in our hearts" : "The day it all began"} className="field" />
+          </Field>
+        </div>
+      </Card>
+
       <Card title={copy.storyTitle} note="Each entry shows as a step on the page, with a year or word beside it.">
         <Rows
           rows={story}
@@ -276,6 +309,21 @@ export function PageEditor({ ev, userId }: { ev: EditorEvent; userId: string }) 
         />
       </Card>
 
+      <Card title="Social media" note="Add your handles or an event hashtag so guests can follow along and tag you.">
+        <SocialRows rows={socials} setRows={setSocials} />
+      </Card>
+
+      {ev.type !== "Burial" && (
+        <GamesCard
+          games={games}
+          setGames={setGames}
+          photos={[cover, memoryPhoto, ...gallery].filter(Boolean)}
+          galleryCount={gallery.length}
+          uploading={uploading === "puzzle"}
+          onUpload={(f) => upload(f, "puzzle")}
+        />
+      )}
+
       <Card title="Your page sections" note="Tap to switch a section off or on.">
         <div className="flex flex-wrap gap-2">
           {sectionsByType[ev.type].map((s) => (
@@ -289,6 +337,12 @@ export function PageEditor({ ev, userId }: { ev: EditorEvent; userId: string }) 
           <label className="mt-5 flex min-h-11 items-center gap-3 text-sm text-ink">
             <input type="checkbox" name="has_sides" defaultChecked={ev.hasSides} className="h-5 w-5 accent-plum-800" />
             Ask guests: You’re a guest of the bride, the groom or both
+          </label>
+        )}
+        {confettiTypes.includes(ev.type) && (
+          <label className="mt-3 flex min-h-11 items-center gap-3 text-sm text-ink">
+            <input type="checkbox" name="confetti" defaultChecked={ev.confetti} className="h-5 w-5 accent-plum-800" />
+            Confetti when guests open the page
           </label>
         )}
       </Card>
@@ -412,5 +466,136 @@ function Field({ label, className = "", children }: { label: string; className?:
       <span className="label">{label}</span>
       {children}
     </label>
+  );
+}
+
+function SocialRows({ rows, setRows }: { rows: SocialItem[]; setRows: (fn: (r: SocialItem[]) => SocialItem[]) => void }) {
+  const uid = useId();
+  const set = (i: number, patch: Partial<SocialItem>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  return (
+    <div className="space-y-3">
+      {rows.map((row, i) => (
+        <div key={i} className="flex flex-wrap items-end gap-3 rounded-2xl bg-cream-50 p-4 ring-1 ring-plum-900/5">
+          <div className="w-40">
+            <label htmlFor={`${uid}-${i}-p`} className="mb-1 block text-xs font-medium text-ink/70">Where</label>
+            <select id={`${uid}-${i}-p`} value={row.platform} onChange={(e) => set(i, { platform: e.target.value as SocialPlatform })} className="field">
+              {socialPlatforms.map((p) => <option key={p}>{p}</option>)}
+            </select>
+          </div>
+          <div className="min-w-48 flex-1">
+            <label htmlFor={`${uid}-${i}-h`} className="mb-1 block text-xs font-medium text-ink/70">{row.platform === "Hashtag" ? "Hashtag" : "Handle"}</label>
+            <div className="relative">
+              <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink/60">{row.platform === "Hashtag" ? "#" : "@"}</span>
+              <input id={`${uid}-${i}-h`} value={row.handle} onChange={(e) => set(i, { handle: e.target.value })} maxLength={100} placeholder={row.platform === "Hashtag" ? "AdaAndTunde2027" : "yourname"} className="field pl-8" />
+            </div>
+          </div>
+          <button type="button" onClick={() => setRows((r) => r.filter((_, j) => j !== i))} aria-label={`Remove ${row.platform}`} className="grid h-11 w-11 place-items-center rounded-full text-ink/60 hover:bg-white hover:text-red-700">
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      ))}
+      {rows.length < 8 && (
+        <button type="button" onClick={() => setRows((r) => [...r, { platform: (socialPlatforms.find((p) => !r.some((x) => x.platform === p)) ?? "Instagram") as SocialPlatform, handle: "" }])} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-gold-700 hover:text-plum-900">
+          <Plus className="h-4 w-4" /> Add a handle
+        </button>
+      )}
+    </div>
+  );
+}
+
+function GamesCard({
+  games,
+  setGames,
+  photos,
+  galleryCount,
+  uploading,
+  onUpload,
+}: {
+  games: Games;
+  setGames: (fn: (g: Games) => Games) => void;
+  photos: string[];
+  galleryCount: number;
+  uploading: boolean;
+  onUpload: (f: FileList | null) => void;
+}) {
+  const uid = useId();
+  const setQuiz = (fn: (q: QuizItem[]) => QuizItem[]) => setGames((g) => ({ ...g, quiz: fn(g.quiz) }));
+  const choices = [...new Set([games.puzzlePhoto, ...photos].filter(Boolean))].slice(0, 15);
+  return (
+    <Card title="Games" note="Give guests something fun to play on your page. Turn on as many as you like.">
+      <div className="space-y-6">
+        <div className="rounded-2xl bg-cream-50 p-5 ring-1 ring-plum-900/5">
+          <label className="flex min-h-11 items-center gap-3 font-medium text-plum-900">
+            <input type="checkbox" checked={games.puzzle} onChange={(e) => setGames((g) => ({ ...g, puzzle: e.target.checked }))} className="h-5 w-5 accent-plum-800" />
+            Photo puzzle
+          </label>
+          <p className="text-sm text-ink/70">We shuffle one of your pictures into tiles. Guests slide them back into place.</p>
+          {games.puzzle && (
+            <fieldset className="mt-4">
+              <legend className="label">Choose the picture</legend>
+              <ul className="flex flex-wrap gap-3">
+                {choices.map((u, i) => (
+                  <li key={u}>
+                    <button type="button" onClick={() => setGames((g) => ({ ...g, puzzlePhoto: u }))} aria-pressed={games.puzzlePhoto === u} aria-label={`Use photo ${i + 1}`} className={`relative block h-20 w-20 overflow-hidden rounded-xl ring-2 ${games.puzzlePhoto === u ? "ring-gold-500" : "ring-transparent hover:ring-plum-900/30"}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={u} alt="" className="h-full w-full object-cover" />
+                      {games.puzzlePhoto === u && <span className="absolute top-1 right-1 grid h-6 w-6 place-items-center rounded-full bg-gold-500 text-plum-950"><Check className="h-4 w-4" /></span>}
+                    </button>
+                  </li>
+                ))}
+                <li className="relative h-20 w-20 overflow-hidden rounded-xl bg-white ring-1 ring-plum-900/10">
+                  <UploadTile label="Upload" busy={uploading} onFiles={onUpload} />
+                </li>
+              </ul>
+              {!games.puzzlePhoto && <p className="mt-2 text-sm text-gold-700">Pick a picture so the puzzle shows on your page.</p>}
+            </fieldset>
+          )}
+        </div>
+
+        <div className="rounded-2xl bg-cream-50 p-5 ring-1 ring-plum-900/5">
+          <label className="flex min-h-11 items-center gap-3 font-medium text-plum-900">
+            <input type="checkbox" checked={games.memory} onChange={(e) => setGames((g) => ({ ...g, memory: e.target.checked }))} className="h-5 w-5 accent-plum-800" />
+            Memory match
+          </label>
+          <p className="text-sm text-ink/70">Guests flip cards to find matching pairs of your gallery photos.</p>
+          {games.memory && galleryCount < 3 && <p className="mt-2 text-sm text-gold-700">Add at least 3 gallery photos so this game shows on your page.</p>}
+        </div>
+
+        <div className="rounded-2xl bg-cream-50 p-5 ring-1 ring-plum-900/5">
+          <p className="font-medium text-plum-900">How well do you know us?</p>
+          <p className="text-sm text-ink/70">Write a few questions with the right answer. Guests see their score at the end.</p>
+          <div className="mt-4 space-y-4">
+            {games.quiz.map((item, i) => (
+              <fieldset key={i} className="rounded-xl bg-white p-4 ring-1 ring-plum-900/10">
+                <div className="flex items-start gap-3">
+                  <div className="flex-1">
+                    <label htmlFor={`${uid}-q${i}`} className="mb-1 block text-xs font-medium text-ink/70">Question {i + 1}</label>
+                    <input id={`${uid}-q${i}`} value={item.q} onChange={(e) => setQuiz((q) => q.map((x, j) => (j === i ? { ...x, q: e.target.value } : x)))} maxLength={200} placeholder="Where did we first meet?" className="field" />
+                  </div>
+                  <button type="button" onClick={() => setQuiz((q) => q.filter((_, j) => j !== i))} aria-label={`Remove question ${i + 1}`} className="mt-5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink/60 hover:bg-cream-50 hover:text-red-700">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+                <legend className="sr-only">Answers for question {i + 1}</legend>
+                <p className="mt-3 mb-1 text-xs font-medium text-ink/70">Answers: tick the right one</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {[0, 1, 2, 3].map((k) => (
+                    <div key={k} className="flex items-center gap-2">
+                      <input type="radio" name={`${uid}-a${i}`} checked={item.answer === k} onChange={() => setQuiz((q) => q.map((x, j) => (j === i ? { ...x, answer: k } : x)))} aria-label={`Answer ${k + 1} is right`} className="h-5 w-5 shrink-0 accent-plum-800" />
+                      <input value={item.options[k] ?? ""} onChange={(e) => setQuiz((q) => q.map((x, j) => (j === i ? { ...x, options: [0, 1, 2, 3].map((n) => (n === k ? e.target.value : x.options[n] ?? "")) } : x)))} maxLength={100} placeholder={k < 2 ? `Answer ${k + 1}` : `Answer ${k + 1} (optional)`} aria-label={`Answer ${k + 1}`} className="field" />
+                    </div>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+            {games.quiz.length < 10 && (
+              <button type="button" onClick={() => setQuiz((q) => [...q, { q: "", options: ["", "", "", ""], answer: 0 }])} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-gold-700 hover:text-plum-900">
+                <Plus className="h-4 w-4" /> Add a question
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </Card>
   );
 }

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getServerSupabase, getSupabase } from "./supabase/server";
 import { eventTypes, type EventType } from "./event-options";
 import { samplePages, type EventPage, type WallItem } from "./event-page";
+import { cleanGames, cleanSocials, type WishItem } from "./page-extras";
 
 const text = (v: unknown, max = 500) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
@@ -38,16 +39,18 @@ async function fromDb(slug: string, supabase: SupabaseClient | null): Promise<Ev
     const { data: e, error } = await supabase
       .from("events")
       .select(
-        "id, payment_status, slug, type, title, subtitle, host_name, event_date, start_time, venue, city, address, intro, cover_url, gallery, story, people, programme, dress_note, colors, contacts, has_sides, sections_off, wall_mode, allow_anonymous, event_accounts(bank, account_name, account_number, position), profiles(full_name)",
+        "id, payment_status, slug, type, title, subtitle, host_name, event_date, start_time, venue, city, address, intro, cover_url, gallery, story, people, programme, dress_note, colors, contacts, has_sides, sections_off, wall_mode, memory_photo_url, memory_caption, socials, games, confetti, allow_anonymous, event_accounts(bank, account_name, account_number, position), profiles(full_name)",
       )
       .eq("slug", slug)
       .maybeSingle();
     if (error) console.error("load event failed", error);
     if (e) {
-      const [{ data: totals }, { data: wall }] = await Promise.all([
+      const [{ data: totals }, { data: wall }, { data: wishes }] = await Promise.all([
         supabase.rpc("event_totals", { p_slug: slug }).maybeSingle<{ raised: number; givers: number }>(),
         supabase.rpc("event_wall", { p_slug: slug }),
+        supabase.rpc("event_wishes", { p_slug: slug }),
       ]);
+      const https = (u: unknown) => (typeof u === "string" && u.startsWith("https://") ? u : "");
       const accounts = ((e.event_accounts ?? []) as { bank: string; account_name: string; account_number: string; position: number }[])
         .sort((a, b) => a.position - b.position)
         .map((a) => ({ bank: a.bank, name: a.account_name, number: a.account_number }));
@@ -84,6 +87,14 @@ async function fromDb(slug: string, supabase: SupabaseClient | null): Promise<Ev
           (w): WallItem => ({ who: w.who ?? "Anonymous", amount: w.amount === null ? null : Number(w.amount), message: w.message, status: w.status, at: w.created_at }),
         ),
         sample: false,
+        memoryPhoto: https(e.memory_photo_url) || null,
+        memoryCaption: e.memory_caption ?? "",
+        socials: cleanSocials(e.socials),
+        games: cleanGames(e.games, (u) => !!https(u)),
+        confetti: e.confetti !== false,
+        wishes: ((wishes ?? []) as { who: string | null; anonymous: boolean; message: string; created_at: string }[]).map(
+          (w): WishItem => ({ who: w.who, anonymous: w.anonymous, message: w.message, at: w.created_at }),
+        ),
         draft: e.payment_status === "paid" || e.payment_status === "waived" ? undefined : { eventId: e.id, status: e.payment_status },
       };
     }

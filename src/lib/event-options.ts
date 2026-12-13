@@ -11,11 +11,11 @@ export const titleLabels: Record<EventType, string> = {
 };
 
 export const sectionsByType: Record<EventType, string[]> = {
-  Wedding: ["Countdown", "Love story", "Photo gallery", "Groomsmen", "Bridal train", "Programme", "Venue & map", "Dress code", "Gift registry", "Contributions", "Group chat", "RSVP"],
-  "Child naming": ["Countdown", "Baby’s names", "Photo gallery", "Godparents", "Programme", "Venue & map", "Dress code", "Gift list", "Contributions", "Group chat", "RSVP"],
-  Burial: ["Countdown", "Life story", "Photo gallery", "Family", "Programme", "Venue & map", "Dress code", "Condolence contributions", "Condolence chat", "RSVP"],
-  Birthday: ["Countdown", "About", "Photo gallery", "Programme", "Venue & map", "Dress code", "Wish list", "Contributions", "Group chat", "RSVP"],
-  Other: ["Countdown", "About", "Photo gallery", "Programme", "Venue & map", "Dress code", "Contributions", "Group chat", "RSVP"],
+  Wedding: ["Countdown", "Love story", "Photo gallery", "Groomsmen", "Bridal train", "Programme", "Venue & map", "Dress code", "Gift registry", "Contributions", "Group chat", "Well wishes", "RSVP"],
+  "Child naming": ["Countdown", "Baby’s names", "Photo gallery", "Godparents", "Programme", "Venue & map", "Dress code", "Gift list", "Contributions", "Group chat", "Wishes", "RSVP"],
+  Burial: ["Countdown", "Life story", "Photo gallery", "Family", "Programme", "Venue & map", "Dress code", "Condolence contributions", "Condolence chat", "Condolence messages", "RSVP"],
+  Birthday: ["Countdown", "About", "Photo gallery", "Programme", "Venue & map", "Dress code", "Wish list", "Contributions", "Group chat", "Birthday wishes", "RSVP"],
+  Other: ["Countdown", "About", "Photo gallery", "Programme", "Venue & map", "Dress code", "Contributions", "Group chat", "Messages", "RSVP"],
 };
 
 export const listingOptions = [

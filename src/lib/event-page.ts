@@ -1,5 +1,6 @@
 import type { StaticImageData } from "next/image";
 import type { EventType } from "./event-options";
+import { noGames, type Games, type SocialItem, type WishItem } from "./page-extras";
 import couple from "../../public/images/couple-wedding-portrait.jpg";
 import baby from "../../public/images/naming-baby.jpg";
 import burial from "../../public/images/burial-white-casket.jpg";
@@ -53,6 +54,12 @@ export type EventPage = {
   givers: number;
   wall: WallItem[];
   sample: boolean;
+  memoryPhoto: string | null;
+  memoryCaption: string;
+  socials: SocialItem[];
+  games: Games;
+  confetti: boolean;
+  wishes: WishItem[];
   /** Set when the event is not live yet: only its host or an admin can load it. */
   draft?: { eventId: string; status: string };
   /** Per-event wording that replaces the type defaults (used by the samples). */
@@ -136,6 +143,7 @@ export const sectionKeys = {
   dress: ["Dress code"],
   give: ["Contributions", "Condolence contributions"],
   rsvp: ["RSVP"],
+  wishes: ["Well wishes", "Wishes", "Condolence messages", "Birthday wishes", "Messages"],
 } as const;
 
 export const copyFor = (ev: Pick<EventPage, "type" | "copy">) => ({ ...pageCopy[ev.type], ...ev.copy });
@@ -153,7 +161,7 @@ export const mapUrl = (ev: Pick<EventPage, "venue" | "address" | "city">) =>
 
 const yinContact: ContactItem = { name: "YIN", role: "Planning & ushering", phone: "0813 361 8599" };
 
-const base = { sectionsOff: [], wallMode: "Names and amounts" as const, allowAnonymous: true, sample: true, wall: [] };
+const base = { sectionsOff: [], wallMode: "Names and amounts" as const, allowAnonymous: true, sample: true, wall: [], memoryPhoto: null, memoryCaption: "", socials: [], games: noGames, confetti: true, wishes: [] };
 
 /** The prototype's three sample events, shown until real events exist. */
 export const samplePages: EventPage[] = [
