@@ -5,6 +5,7 @@ import { ArrowLeft, Eye, EyeOff, Trash2 } from "lucide-react";
 import { Loading, PageTitle } from "@/components/dashboard/ui";
 import { requireProfile } from "@/lib/auth";
 import { getServerSupabase } from "@/lib/supabase/server";
+import { eventAccess } from "@/lib/event-access";
 import { eventTypes, type EventType } from "@/lib/event-options";
 import { wishesCopy } from "@/lib/page-extras";
 import { formatDateTime } from "@/lib/format";
@@ -22,11 +23,11 @@ type Wish = { id: string; name: string | null; anonymous: boolean; message: stri
 
 async function WishesList({ params }: Pick<PageProps<"/dashboard/events/[id]/wishes">, "params">) {
   const { id } = await params;
-  const profile = await requireProfile(`/dashboard/events/${id}/wishes`);
+  await requireProfile(`/dashboard/events/${id}/wishes`);
   const supabase = await getServerSupabase();
   if (!supabase || !/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { data: ev } = await supabase.from("events").select("id, host_id, slug, type, title").eq("id", id).maybeSingle();
-  if (!ev || (ev.host_id !== profile.id && profile.role !== "admin")) notFound();
+  if (!ev || !(await eventAccess(supabase, ev.id)).canManage) notFound();
   const { data } = await supabase.from("wishes").select("id, name, anonymous, message, hidden, created_at").eq("event_id", id).order("created_at", { ascending: false });
   const wishes = (data ?? []) as Wish[];
   const type = (eventTypes as readonly string[]).includes(ev.type) ? (ev.type as EventType) : "Other";

@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { Loading, PageTitle } from "@/components/dashboard/ui";
 import { requireProfile } from "@/lib/auth";
 import { getServerSupabase } from "@/lib/supabase/server";
+import { eventAccess } from "@/lib/event-access";
 import { eventTypes, type EventType } from "@/lib/event-options";
 import { cleanGames, cleanSocials } from "@/lib/page-extras";
 import { PageEditor, type EditorEvent } from "./editor";
@@ -33,7 +34,7 @@ async function Editor({ params }: Pick<PageProps<"/dashboard/events/[id]/edit">,
     .select("id, host_id, slug, type, title, subtitle, host_name, event_date, start_time, venue, city, address, intro, cover_url, gallery, story, people, programme, dress_note, colors, contacts, has_sides, sections_off, memory_photo_url, memory_caption, socials, games, confetti")
     .eq("id", id)
     .maybeSingle();
-  if (!e || (e.host_id !== profile.id && profile.role !== "admin")) notFound();
+  if (!e || !(await eventAccess(supabase, e.id)).canManage) notFound();
 
   const ev: EditorEvent = {
     id: e.id,

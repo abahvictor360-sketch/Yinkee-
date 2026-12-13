@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { getServerSupabase } from "@/lib/supabase/server";
+import { eventAccess } from "@/lib/event-access";
 import { supabaseUrl } from "@/lib/supabase/env";
 import { isValidSlug } from "@/lib/format";
 import { samplePages } from "@/lib/event-page";
@@ -36,13 +37,13 @@ const isOurPhoto = (u: string) => !!supabaseUrl && u.startsWith(photoPrefix) && 
 export async function updateEventPage(prev: EditState, formData: FormData): Promise<EditState> {
   const fail = (message: string): EditState => ({ status: "error", message, at: Date.now() });
   const id = str(formData.get("id"), 40);
-  const profile = await requireProfile(`/dashboard/events/${id}/edit`);
+  await requireProfile(`/dashboard/events/${id}/edit`);
   const supabase = await getServerSupabase();
   if (!supabase) return fail("The database is not connected yet.");
   if (!/^[0-9a-f-]{36}$/.test(id)) return fail("Event not found.");
 
   const { data: current } = await supabase.from("events").select("id, host_id, slug, type").eq("id", id).maybeSingle();
-  if (!current || (current.host_id !== profile.id && profile.role !== "admin")) return fail("Event not found.");
+  if (!current || !(await eventAccess(supabase, current.id)).canManage) return fail("Event not found.");
   const type = current.type as EventType;
 
   const title = str(formData.get("title"), 120);

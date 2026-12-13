@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { CalendarDays, MapPin, Plus } from "lucide-react";
+import { CalendarDays, FileDown, MapPin, Plus } from "lucide-react";
 import { Loading, PageTitle } from "@/components/dashboard/ui";
 import { requireProfile } from "@/lib/auth";
 import { getServerSupabase } from "@/lib/supabase/server";
@@ -19,6 +19,7 @@ type Row = {
   title: string;
   type: string;
   payment_status: string;
+  host_id: string;
   event_date: string;
   city: string | null;
   rsvps: { attending: string; party_size: number }[];
@@ -28,11 +29,14 @@ type Row = {
 async function MyEvents() {
   const profile = await requireProfile("/dashboard");
   const supabase = await getServerSupabase();
+  // Events I own, plus events whose owner added me as an editor.
+  const shared = supabase ? await supabase.from("event_editors").select("event_id").eq("email", profile.email.toLowerCase()) : { data: [] };
+  const sharedIds = ((shared.data ?? []) as { event_id: string }[]).map((r) => r.event_id).filter((x) => /^[0-9a-f-]{36}$/.test(x));
   const { data } = supabase
     ? await supabase
         .from("events")
-        .select("id, title, type, event_date, city, payment_status, rsvps(attending, party_size), contributions(amount, status)")
-        .eq("host_id", profile.id)
+        .select("id, host_id, title, type, event_date, city, payment_status, rsvps(attending, party_size), contributions(amount, status)")
+        .or(sharedIds.length ? `host_id.eq.${profile.id},id.in.(${sharedIds.join(",")})` : `host_id.eq.${profile.id}`)
         .order("event_date", { ascending: true })
     : { data: [] };
   const events = (data ?? []) as Row[];
@@ -40,9 +44,14 @@ async function MyEvents() {
   return (
     <>
       <PageTitle kicker="Host dashboard" title="My events">
-        <Link href="/dashboard/new" className="btn-gold">
-          <Plus className="h-4 w-4" /> Create your event
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <a href="/dashboard/summary" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-plum-900/25 px-5 text-sm font-medium text-plum-900 transition hover:border-plum-900">
+            <FileDown className="h-4 w-4" /> Download my summary (PDF)
+          </a>
+          <Link href="/dashboard/new" className="btn-gold">
+            <Plus className="h-4 w-4" /> Create your event
+          </Link>
+        </div>
       </PageTitle>
 
       {events.length === 0 ? (
@@ -67,6 +76,7 @@ async function MyEvents() {
                 >
                   <p className="flex items-center justify-between gap-3">
                     <span className="text-xs font-medium tracking-[0.18em] text-gold-700 uppercase">{e.type}</span>
+                    {e.host_id !== profile.id && <span className="rounded-full bg-plum-900 px-3 py-1 text-xs font-medium text-cream-50">Shared with you</span>}
                     {e.payment_status === "unpaid" && <span className="rounded-full bg-gold-100 px-3 py-1 text-xs font-medium text-plum-900">Not live · pay to publish</span>}
                     {e.payment_status === "pending" && <span className="rounded-full bg-gold-100 px-3 py-1 text-xs font-medium text-plum-900">Confirming payment</span>}
                   </p>

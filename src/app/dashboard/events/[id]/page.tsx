@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, BellRing, MessageCircleHeart, QrCode, CheckCircle2, Clock, ExternalLink, Lock, Palette } from "lucide-react";
+import { ArrowLeft, BellRing, FileDown, MessageCircleHeart, QrCode, CheckCircle2, Clock, ExternalLink, Lock, Palette } from "lucide-react";
 import { Loading, PageTitle, Panel, Stats, Table, Tag } from "@/components/dashboard/ui";
 import { CopyLink, ShareWhatsApp } from "@/components/dashboard/copy-link";
 import { requireProfile } from "@/lib/auth";
 import { getServerSupabase } from "@/lib/supabase/server";
+import { eventAccess } from "@/lib/event-access";
+import { EditorsPanel } from "./editors-panel";
 import { confirmContribution } from "@/app/actions/dashboard";
 import { formatDateShort, formatNaira } from "@/lib/format";
 import { DaysToGo } from "./days-to-go";
@@ -26,7 +28,7 @@ type Rsvp = { id: string; full_name: string; party_size: number; attending: stri
 async function EventDashboard({ params, searchParams }: Pick<PageProps<"/dashboard/events/[id]">, "params" | "searchParams">) {
   const { id } = await params;
   const sp = await searchParams;
-  const profile = await requireProfile(`/dashboard/events/${id}`);
+  await requireProfile(`/dashboard/events/${id}`);
   const supabase = await getServerSupabase();
   if (!supabase || !/^[0-9a-f-]{36}$/.test(id)) notFound();
 
@@ -36,7 +38,9 @@ async function EventDashboard({ params, searchParams }: Pick<PageProps<"/dashboa
     .eq("id", id)
     .maybeSingle();
   // Admins can read every event, so check ownership here as well as in RLS on the child tables.
-  if (!ev || (ev.host_id !== profile.id && profile.role !== "admin")) notFound();
+  if (!ev) notFound();
+  const access = await eventAccess(supabase, ev.id);
+  if (!access.canManage) notFound();
 
   const [{ data: contribs }, { data: rsvps }, { planningFees }] = await Promise.all([
     supabase.from("contributions").select("id, display_name, anonymous, amount, message, status, created_at").eq("event_id", id).order("created_at", { ascending: false }),
@@ -86,10 +90,12 @@ async function EventDashboard({ params, searchParams }: Pick<PageProps<"/dashboa
             <p className="mt-1 text-sm text-ink/75">
               {ev.payment_status === "pending"
                 ? "Your page goes live as soon as we confirm it. Until then, only you can see it."
-                : `Only you can see it. Keep editing for free, then pay ${formatNaira(fee)} once to share it with your guests.`}
+                : access.isOwner
+                  ? `Only you can see it. Keep editing for free, then pay ${formatNaira(fee)} once to share it with your guests.`
+                  : `Only the hosts can see it. The event owner pays ${formatNaira(fee)} once to share it with guests.`}
             </p>
           </div>
-          {ev.payment_status !== "pending" && (
+          {ev.payment_status !== "pending" && access.isOwner && (
             <Link href={`/dashboard/events/${ev.id}/publish`} className="btn-plum">Pay {formatNaira(fee)} to publish</Link>
           )}
         </div>
@@ -108,6 +114,9 @@ async function EventDashboard({ params, searchParams }: Pick<PageProps<"/dashboa
           <Link href={`/dashboard/events/${ev.id}/wishes`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-plum-900/25 px-5 text-sm font-medium text-plum-900 transition hover:border-plum-900">
             <MessageCircleHeart className="h-4 w-4" /> {ev.type === "Burial" ? "Condolences" : "Wishes"}
           </Link>
+          <a href={`/dashboard/events/${ev.id}/summary`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-plum-900/25 px-5 text-sm font-medium text-plum-900 transition hover:border-plum-900">
+            <FileDown className="h-4 w-4" /> Summary PDF
+          </a>
           <Link href={`/dashboard/events/${ev.id}/qr`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-plum-900/25 px-5 text-sm font-medium text-plum-900 transition hover:border-plum-900">
             <QrCode className="h-4 w-4" /> Programme QR
           </Link>
@@ -181,6 +190,8 @@ async function EventDashboard({ params, searchParams }: Pick<PageProps<"/dashboa
           </ul>
         </Panel>
       )}
+
+      <EditorsPanel eventId={ev.id} title={ev.title} isOwner={access.isOwner} />
 
       <SuggestedVendors city={ev.city} heading="Vendors for your event" />
     </>

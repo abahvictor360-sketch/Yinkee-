@@ -7,6 +7,7 @@ import { CopyNumber } from "@/components/event/copy-number";
 import { Loading, PageTitle } from "@/components/dashboard/ui";
 import { requireProfile } from "@/lib/auth";
 import { getServerSupabase } from "@/lib/supabase/server";
+import { eventAccess } from "@/lib/event-access";
 import { eventFee, getPaymentAccount, getPricing } from "@/lib/settings";
 import { paystackConfigured } from "@/lib/paystack";
 import { flutterwaveConfigured } from "@/lib/flutterwave";
@@ -26,11 +27,11 @@ export default function PublishPage({ params, searchParams }: PageProps<"/dashbo
 async function Publish({ params, searchParams }: Pick<PageProps<"/dashboard/events/[id]/publish">, "params" | "searchParams">) {
   const { id } = await params;
   const sp = await searchParams;
-  const profile = await requireProfile(`/dashboard/events/${id}/publish`);
+  await requireProfile(`/dashboard/events/${id}/publish`);
   const supabase = await getServerSupabase();
   if (!supabase || !/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { data: ev } = await supabase.from("events").select("id, host_id, slug, type, title, payment_status, payment_ref").eq("id", id).maybeSingle();
-  if (!ev || (ev.host_id !== profile.id && profile.role !== "admin")) notFound();
+  if (!ev || !(await eventAccess(supabase, ev.id)).isOwner) notFound();
 
   const [{ planningFees }, account] = await Promise.all([getPricing(), getPaymentAccount()]);
   const fee = eventFee(ev.type as string, planningFees);

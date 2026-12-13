@@ -5,6 +5,7 @@ import { ArrowLeft, BellRing, Info } from "lucide-react";
 import { Loading, PageTitle, Panel, Table, Tag } from "@/components/dashboard/ui";
 import { requireProfile } from "@/lib/auth";
 import { getServerSupabase } from "@/lib/supabase/server";
+import { eventAccess } from "@/lib/event-access";
 import { smsConfigured } from "@/lib/sms";
 import { adminConfigured } from "@/lib/supabase/admin";
 import { siteOrigin } from "@/lib/site-origin";
@@ -26,7 +27,7 @@ type Send = { rsvp_id: string; channel: string; mode: string; status: string; cr
 
 async function Reminders({ params }: Pick<PageProps<"/dashboard/events/[id]/reminders">, "params">) {
   const { id } = await params;
-  const profile = await requireProfile(`/dashboard/events/${id}/reminders`);
+  await requireProfile(`/dashboard/events/${id}/reminders`);
   const supabase = await getServerSupabase();
   if (!supabase || !/^[0-9a-f-]{36}$/.test(id)) notFound();
 
@@ -35,7 +36,7 @@ async function Reminders({ params }: Pick<PageProps<"/dashboard/events/[id]/remi
     .select("id, host_id, slug, title, event_date, start_time, venue, city, reminder_auto, reminder_days, reminder_message")
     .eq("id", id)
     .maybeSingle();
-  if (!ev || (ev.host_id !== profile.id && profile.role !== "admin")) notFound();
+  if (!ev || !(await eventAccess(supabase, ev.id)).canManage) notFound();
 
   const [{ data: g }, { data: s }, origin] = await Promise.all([
     supabase.from("rsvps").select("id, full_name, phone, attending, access_code").eq("event_id", id).in("attending", ["Yes", "Maybe"]).order("created_at"),

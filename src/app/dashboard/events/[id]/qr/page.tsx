@@ -6,6 +6,7 @@ import { ArrowLeft, ExternalLink, Info } from "lucide-react";
 import { Loading, PageTitle } from "@/components/dashboard/ui";
 import { requireProfile } from "@/lib/auth";
 import { getServerSupabase } from "@/lib/supabase/server";
+import { eventAccess } from "@/lib/event-access";
 import { siteOrigin } from "@/lib/site-origin";
 import { QrTools } from "./qr-tools";
 
@@ -21,12 +22,12 @@ const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numer
 
 async function Qr({ params }: Pick<PageProps<"/dashboard/events/[id]/qr">, "params">) {
   const { id } = await params;
-  const profile = await requireProfile(`/dashboard/events/${id}/qr`);
+  await requireProfile(`/dashboard/events/${id}/qr`);
   const supabase = await getServerSupabase();
   if (!supabase || !/^[0-9a-f-]{36}$/.test(id)) notFound();
 
   const { data: ev } = await supabase.from("events").select("id, host_id, slug, title, event_date, programme, sections_off").eq("id", id).maybeSingle();
-  if (!ev || (ev.host_id !== profile.id && profile.role !== "admin")) notFound();
+  if (!ev || !(await eventAccess(supabase, ev.id)).canManage) notFound();
 
   const url = `${await siteOrigin()}/e/${ev.slug}/programme`;
   const colors = { dark: "#330c29", light: "#ffffff" };
