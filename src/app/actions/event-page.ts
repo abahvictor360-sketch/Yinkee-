@@ -80,7 +80,9 @@ export async function updateEventPage(prev: EditState, formData: FormData): Prom
     }
   };
   const socials = cleanSocials(json("socials", 4000));
-  const games = cleanGames(json("games", 20000), isOurPhoto);
+  const cleaned = cleanGames(json("games", 20000), isOurPhoto);
+  // Burial pages offer the photo puzzle only.
+  const games = type === "Burial" ? { ...cleaned, memory: false, quiz: [] } : cleaned;
 
   const colors = list(formData.get("colors"), { name: 30, hex: 7 }, 6).filter((c) => c.name && /^#[0-9a-f]{6}$/i.test(c.hex));
   const contacts = list(formData.get("contacts"), { name: 80, role: 80, phone: 30 }, 6).filter((c) => c.name || c.phone);

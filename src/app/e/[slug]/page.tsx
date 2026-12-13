@@ -15,7 +15,7 @@ import { loadEventPage, loadEventPageForViewer } from "@/lib/load-event";
 import { DraftBar } from "@/components/event/draft-bar";
 import { Confetti, ConfettiButton } from "@/components/event/confetti";
 import { Wishes } from "@/components/event/wishes";
-import { GiftReveal } from "@/components/event/gift-reveal";
+import { Reveal } from "@/components/event/reveal";
 import { Games } from "@/components/event/games";
 import { confettiTypes, hasGames, socialLabel, socialUrl, wishesCopy } from "@/lib/page-extras";
 import { copyFor, eventStart, groupNotes, isOn, mapUrl, type EventPage } from "@/lib/event-page";
@@ -60,7 +60,8 @@ async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">)
   const showGive = isOn(ev, "give") && ev.accounts.length > 0;
   const showRsvp = isOn(ev, "rsvp");
   const galleryUrls = ev.gallery.filter((g): g is string => typeof g === "string");
-  const showGames = ev.type !== "Burial" && hasGames(ev.games, galleryUrls.length);
+  const games = ev.type === "Burial" ? { ...ev.games, memory: false, quiz: [] } : ev.games;
+  const showGames = hasGames(games, galleryUrls.length);
   const showWishes = isOn(ev, "wishes");
   const wish = wishesCopy[ev.type];
 
@@ -250,10 +251,10 @@ async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">)
           <section id="games" className="relative overflow-hidden bg-gradient-to-b from-plum-900 to-plum-950 px-6 py-20 text-cream-50 sm:py-24" aria-labelledby="games-title">
             <div className="relative mx-auto max-w-6xl">
               <div className="mb-10 text-center">
-                <p className="eyebrow justify-center text-gold-300">While you wait</p>
-                <h2 id="games-title" className="heading-display mt-3 text-4xl sm:text-5xl">Play a game</h2>
+                <p className="eyebrow justify-center text-gold-300">{ev.type === "Burial" ? "In loving memory" : "While you wait"}</p>
+                <h2 id="games-title" className="heading-display mt-3 text-4xl sm:text-5xl">{ev.type === "Burial" ? "Piece together a memory" : "Play a game"}</h2>
               </div>
-              <Games games={ev.games} photos={galleryUrls} quizTitle={ev.type === "Child naming" ? "How well do you know the family?" : ev.type === "Birthday" ? `How well do you know ${ev.title.split(" ")[0]}?` : "How well do you know us?"} />
+              <Games games={games} photos={galleryUrls} quizTitle={ev.type === "Child naming" ? "How well do you know the family?" : ev.type === "Birthday" ? `How well do you know ${ev.title.split(" ")[0]}?` : "How well do you know us?"} />
             </div>
           </section>
         )}
@@ -271,9 +272,11 @@ async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">)
         {/* ── RSVP ── */}
         {showRsvp && (
           <Section id="rsvp" kicker={`${ev.title} · ${dateShort}`} title="Will you be there?" note="Your RSVP gives you an access code for the YIN ushers at the gate." tone="cream">
-            <div className="mx-auto max-w-2xl rounded-[1.75rem] bg-white p-6 shadow-sm ring-1 ring-plum-900/5 sm:p-9">
-              <RsvpForm slug={ev.slug} title={ev.title} dateShort={dateShort} hasSides={ev.hasSides} giveWord={ev.type === "Burial" ? "condolence contribution" : "gift"} />
-            </div>
+            <Reveal label="RSVP now" icon="rsvp" anchor="rsvp" tone="light">
+              <div className="mx-auto max-w-2xl rounded-[1.75rem] bg-white p-6 shadow-sm ring-1 ring-plum-900/5 sm:p-9">
+                <RsvpForm slug={ev.slug} title={ev.title} dateShort={dateShort} hasSides={ev.hasSides} giveWord={ev.type === "Burial" ? "condolence contribution" : "gift"} />
+              </div>
+            </Reveal>
           </Section>
         )}
 
@@ -378,7 +381,7 @@ function Give({ ev }: { ev: EventPage }) {
           <p className="mt-4 text-cream-50/80">{copy.giveLine}</p>
         </div>
 
-        <GiftReveal label={ev.type === "Burial" ? copy.giveShort : `Gift ${ev.host}`} mourning={ev.type === "Burial"}>
+        <Reveal label={ev.type === "Burial" ? copy.giveShort : `Gift ${ev.host}`} icon={ev.type === "Burial" ? "heart" : "gift"} anchor="give" tone="dark">
           <div className="grid gap-8 lg:grid-cols-2">
             <div className="space-y-8">
               <div>
@@ -431,7 +434,7 @@ function Give({ ev }: { ev: EventPage }) {
               )}
             </div>
           </div>
-        </GiftReveal>
+        </Reveal>
       </div>
     </section>
   );

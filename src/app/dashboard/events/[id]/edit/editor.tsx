@@ -313,16 +313,15 @@ export function PageEditor({ ev, userId }: { ev: EditorEvent; userId: string }) 
         <SocialRows rows={socials} setRows={setSocials} />
       </Card>
 
-      {ev.type !== "Burial" && (
-        <GamesCard
-          games={games}
-          setGames={setGames}
-          photos={[cover, memoryPhoto, ...gallery].filter(Boolean)}
-          galleryCount={gallery.length}
-          uploading={uploading === "puzzle"}
-          onUpload={(f) => upload(f, "puzzle")}
-        />
-      )}
+      <GamesCard
+        puzzleOnly={ev.type === "Burial"}
+        games={games}
+        setGames={setGames}
+        photos={[cover, memoryPhoto, ...gallery].filter(Boolean)}
+        galleryCount={gallery.length}
+        uploading={uploading === "puzzle"}
+        onUpload={(f) => upload(f, "puzzle")}
+      />
 
       <Card title="Your page sections" note="Tap to switch a section off or on.">
         <div className="flex flex-wrap gap-2">
@@ -504,6 +503,7 @@ function SocialRows({ rows, setRows }: { rows: SocialItem[]; setRows: (fn: (r: S
 }
 
 function GamesCard({
+  puzzleOnly,
   games,
   setGames,
   photos,
@@ -511,6 +511,7 @@ function GamesCard({
   uploading,
   onUpload,
 }: {
+  puzzleOnly: boolean;
   games: Games;
   setGames: (fn: (g: Games) => Games) => void;
   photos: string[];
@@ -522,7 +523,7 @@ function GamesCard({
   const setQuiz = (fn: (q: QuizItem[]) => QuizItem[]) => setGames((g) => ({ ...g, quiz: fn(g.quiz) }));
   const choices = [...new Set([games.puzzlePhoto, ...photos].filter(Boolean))].slice(0, 15);
   return (
-    <Card title="Games" note="Give guests something fun to play on your page. Turn on as many as you like.">
+    <Card title={puzzleOnly ? "Photo puzzle" : "Games"} note={puzzleOnly ? "Guests piece a cherished picture back together, a quiet way to spend a moment with the memory." : "Give guests something fun to play on your page. Turn on as many as you like."}>
       <div className="space-y-6">
         <div className="rounded-2xl bg-cream-50 p-5 ring-1 ring-plum-900/5">
           <label className="flex min-h-11 items-center gap-3 font-medium text-plum-900">
@@ -552,6 +553,8 @@ function GamesCard({
           )}
         </div>
 
+        {!puzzleOnly && (
+          <>
         <div className="rounded-2xl bg-cream-50 p-5 ring-1 ring-plum-900/5">
           <label className="flex min-h-11 items-center gap-3 font-medium text-plum-900">
             <input type="checkbox" checked={games.memory} onChange={(e) => setGames((g) => ({ ...g, memory: e.target.checked }))} className="h-5 w-5 accent-plum-800" />
@@ -595,6 +598,8 @@ function GamesCard({
             )}
           </div>
         </div>
+          </>
+        )}
       </div>
     </Card>
   );
