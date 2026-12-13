@@ -59,6 +59,7 @@ export type EventPage = {
   socials: SocialItem[];
   games: Games;
   confetti: boolean;
+  celebrations: number;
   wishes: WishItem[];
   /** Set when the event is not live yet: only its host or an admin can load it. */
   draft?: { eventId: string; status: string };
@@ -161,7 +162,7 @@ export const mapUrl = (ev: Pick<EventPage, "venue" | "address" | "city">) =>
 
 const yinContact: ContactItem = { name: "YIN", role: "Planning & ushering", phone: "0813 361 8599" };
 
-const base = { sectionsOff: [], wallMode: "Names and amounts" as const, allowAnonymous: true, sample: true, wall: [], memoryPhoto: null, memoryCaption: "", socials: [], games: noGames, confetti: true, wishes: [] };
+const base = { sectionsOff: [], wallMode: "Names and amounts" as const, allowAnonymous: true, sample: true, wall: [], memoryPhoto: null, memoryCaption: "", socials: [], games: noGames, confetti: true, celebrations: 0, wishes: [] };
 
 /** The prototype's three sample events, shown until real events exist. */
 export const samplePages: EventPage[] = [

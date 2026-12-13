@@ -39,7 +39,7 @@ async function fromDb(slug: string, supabase: SupabaseClient | null): Promise<Ev
     const { data: e, error } = await supabase
       .from("events")
       .select(
-        "id, payment_status, slug, type, title, subtitle, host_name, event_date, start_time, venue, city, address, intro, cover_url, gallery, story, people, programme, dress_note, colors, contacts, has_sides, sections_off, wall_mode, memory_photo_url, memory_caption, socials, games, confetti, allow_anonymous, event_accounts(bank, account_name, account_number, position), profiles(full_name)",
+        "id, payment_status, slug, type, title, subtitle, host_name, event_date, start_time, venue, city, address, intro, cover_url, gallery, story, people, programme, dress_note, colors, contacts, has_sides, sections_off, wall_mode, memory_photo_url, memory_caption, socials, games, confetti, celebrations, allow_anonymous, event_accounts(bank, account_name, account_number, position), profiles(full_name)",
       )
       .eq("slug", slug)
       .maybeSingle();
@@ -92,6 +92,7 @@ async function fromDb(slug: string, supabase: SupabaseClient | null): Promise<Ev
         socials: cleanSocials(e.socials),
         games: cleanGames(e.games, (u) => !!https(u)),
         confetti: e.confetti !== false,
+        celebrations: Number(e.celebrations ?? 0),
         wishes: ((wishes ?? []) as { who: string | null; anonymous: boolean; message: string; created_at: string }[]).map(
           (w): WishItem => ({ who: w.who, anonymous: w.anonymous, message: w.message, at: w.created_at }),
         ),

@@ -32,7 +32,7 @@ async function EventDashboard({ params, searchParams }: Pick<PageProps<"/dashboa
 
   const { data: ev } = await supabase
     .from("events")
-    .select("id, host_id, slug, type, title, event_date, city, venue, payment_status, event_accounts(bank, account_name, account_number, position)")
+    .select("id, host_id, slug, type, title, event_date, city, venue, payment_status, celebrations, event_accounts(bank, account_name, account_number, position)")
     .eq("id", id)
     .maybeSingle();
   // Admins can read every event, so check ownership here as well as in RLS on the child tables.
@@ -118,6 +118,7 @@ async function EventDashboard({ params, searchParams }: Pick<PageProps<"/dashboa
       </PageTitle>
       <p className="mt-3 text-ink/70">
         {path} · {formatDateShort(ev.event_date)} · <DaysToGo date={ev.event_date} />
+        {ev.type !== "Burial" && <> · Celebrated {Number(ev.celebrations ?? 0).toLocaleString("en-NG")} times</>}
       </p>
 
       <Stats

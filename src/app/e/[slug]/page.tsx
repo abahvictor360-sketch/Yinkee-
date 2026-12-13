@@ -13,7 +13,7 @@ import { RsvpForm } from "@/components/event/rsvp-form";
 import { GiveForm } from "@/components/event/give-form";
 import { loadEventPage, loadEventPageForViewer } from "@/lib/load-event";
 import { DraftBar } from "@/components/event/draft-bar";
-import { Confetti, ConfettiButton } from "@/components/event/confetti";
+import { CelebrationCount, Confetti, ConfettiButton } from "@/components/event/confetti";
 import { Wishes } from "@/components/event/wishes";
 import { Reveal } from "@/components/event/reveal";
 import { Games } from "@/components/event/games";
@@ -64,6 +64,7 @@ async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">)
   const showGames = hasGames(games, galleryUrls.length);
   const showWishes = isOn(ev, "wishes");
   const wish = wishesCopy[ev.type];
+  const celebrating = ev.type !== "Burial";
 
   return (
     <>
@@ -112,8 +113,9 @@ async function EventPageBody({ params }: Pick<PageProps<"/e/[slug]">, "params">)
                   <Gift className="h-4 w-4" /> {copy.giveShort}
                 </a>
               )}
-              {ev.confetti && confettiTypes.includes(ev.type) && <ConfettiButton />}
+              {celebrating && <ConfettiButton slug={ev.slug} initial={ev.celebrations} />}
             </div>
+            {celebrating && <CelebrationCount initial={ev.celebrations} name={ev.title} />}
           </div>
         </section>
 

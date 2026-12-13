@@ -341,7 +341,7 @@ export function PageEditor({ ev, userId }: { ev: EditorEvent; userId: string }) 
         {confettiTypes.includes(ev.type) && (
           <label className="mt-3 flex min-h-11 items-center gap-3 text-sm text-ink">
             <input type="checkbox" name="confetti" defaultChecked={ev.confetti} className="h-5 w-5 accent-plum-800" />
-            Confetti when guests open the page
+            Confetti falling on your page
           </label>
         )}
       </Card>
