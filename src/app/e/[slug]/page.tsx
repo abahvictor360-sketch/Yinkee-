@@ -15,6 +15,7 @@ import { loadEventPage, loadEventPageForViewer } from "@/lib/load-event";
 import { DraftBar } from "@/components/event/draft-bar";
 import { Confetti, ConfettiButton } from "@/components/event/confetti";
 import { Wishes } from "@/components/event/wishes";
+import { GiftReveal } from "@/components/event/gift-reveal";
 import { Games } from "@/components/event/games";
 import { confettiTypes, hasGames, socialLabel, socialUrl, wishesCopy } from "@/lib/page-extras";
 import { copyFor, eventStart, groupNotes, isOn, mapUrl, type EventPage } from "@/lib/event-page";
@@ -367,70 +368,70 @@ function Give({ ev }: { ev: EventPage }) {
   const showWall = ev.wallMode !== "Hidden";
   const recent = ev.wall.filter((w) => w.status === "confirmed").slice(0, 6);
   return (
-    <section id="give" className="relative overflow-hidden bg-plum-950 px-6 py-20 text-cream-50 sm:py-24" aria-labelledby="give-title">
+    <section id="give" className="relative scroll-mt-20 overflow-hidden bg-plum-950 px-6 py-16 text-cream-50 sm:py-20" aria-labelledby="give-title">
       <Botanical className="pointer-events-none absolute -top-8 -right-20 hidden w-80 text-gold-300/10 lg:block" />
       <div className="relative mx-auto max-w-6xl">
-        <div className="mx-auto mb-12 max-w-2xl text-center">
+        <div className="mx-auto mb-8 max-w-2xl text-center">
           <h2 id="give-title" className="heading-display text-4xl sm:text-5xl">
             {copy.giveTitle}
           </h2>
           <p className="mt-4 text-cream-50/80">{copy.giveLine}</p>
-          <p className="heading-display mt-8 text-5xl text-gold-300 sm:text-6xl">{formatNaira(ev.raised)}</p>
-          <p className="mt-1 text-sm text-cream-50/75">received from {ev.givers} people</p>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-2">
-          <div className="space-y-8">
-            <div>
-              <h3 className="heading-display text-2xl text-gold-100">1. Send to an account</h3>
-              <ul className="mt-5 space-y-3">
-                {ev.accounts.map((a) => (
-                  <li key={a.number} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-cream-50/15 bg-cream-50/[0.06] px-5 py-4">
-                    <div>
-                      <p className="text-[0.68rem] font-semibold tracking-[0.22em] text-gold-300 uppercase">{a.bank}</p>
-                      <p className="heading-display mt-1 text-3xl tracking-wide tabular-nums">{a.number}</p>
-                      <p className="text-sm text-cream-50/80">{a.name}</p>
-                    </div>
-                    <CopyNumber value={a.number} />
-                  </li>
-                ))}
-              </ul>
+        <GiftReveal label={ev.type === "Burial" ? copy.giveShort : `Gift ${ev.host}`} mourning={ev.type === "Burial"}>
+          <div className="grid gap-8 lg:grid-cols-2">
+            <div className="space-y-8">
+              <div>
+                <h3 className="heading-display text-2xl text-gold-100">1. Send to an account</h3>
+                <ul className="mt-5 space-y-3">
+                  {ev.accounts.map((a) => (
+                    <li key={a.number} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-cream-50/15 bg-cream-50/[0.06] px-5 py-4">
+                      <div>
+                        <p className="text-[0.68rem] font-semibold tracking-[0.22em] text-gold-300 uppercase">{a.bank}</p>
+                        <p className="heading-display mt-1 text-3xl tracking-wide tabular-nums">{a.number}</p>
+                        <p className="text-sm text-cream-50/80">{a.name}</p>
+                      </div>
+                      <CopyNumber value={a.number} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <GiveForm slug={ev.slug} host={ev.host} allowAnonymous={ev.allowAnonymous} msgPh={copy.msgPh} />
             </div>
-            <GiveForm slug={ev.slug} host={ev.host} allowAnonymous={ev.allowAnonymous} msgPh={copy.msgPh} />
-          </div>
 
-          <div className="rounded-[1.75rem] border border-cream-50/15 bg-cream-50/[0.04] p-6 sm:p-7">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="heading-display text-3xl">The wall</h3>
-              <span className="text-sm text-cream-50/80">
-                <b className="text-gold-300">{formatNaira(ev.raised)}</b> from {ev.givers} people
-              </span>
+            <div className="rounded-[1.75rem] border border-cream-50/15 bg-cream-50/[0.04] p-6 sm:p-7">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="heading-display text-3xl">The wall</h3>
+                <span className="text-sm text-cream-50/80">
+                  <b className="text-gold-300">{formatNaira(ev.raised)}</b> from {ev.givers} people
+                </span>
+              </div>
+              {showWall ? (
+                <>
+                  <p className="mt-1 text-sm text-cream-50/70">{ev.wallMode === "Names and amounts" ? "Pending gifts show once the host confirms them." : "The host has chosen to show names only."}</p>
+                  <p className="mt-6 text-[0.68rem] font-semibold tracking-[0.22em] text-gold-300 uppercase">Recent</p>
+                  {recent.length ? (
+                    <ul className="mt-3 divide-y divide-cream-50/10">
+                      {recent.map((w, i) => (
+                        <li key={i} className="flex items-start justify-between gap-4 py-4">
+                          <div>
+                            <p className="font-medium">{w.who}</p>
+                            {w.message && <p className="mt-0.5 text-sm text-cream-50/75">{w.message}</p>}
+                          </div>
+                          {w.amount !== null && <span className="shrink-0 font-display text-xl text-gold-100">{formatNaira(w.amount)}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 text-sm text-cream-50/70">No contributions yet.</p>
+                  )}
+                </>
+              ) : (
+                <p className="mt-3 text-sm text-cream-50/70">The host has chosen to keep the wall private.</p>
+              )}
             </div>
-            {showWall ? (
-              <>
-                <p className="mt-1 text-sm text-cream-50/70">{ev.wallMode === "Names and amounts" ? "Pending gifts show once the host confirms them." : "The host has chosen to show names only."}</p>
-                <p className="mt-6 text-[0.68rem] font-semibold tracking-[0.22em] text-gold-300 uppercase">Recent</p>
-                {recent.length ? (
-                  <ul className="mt-3 divide-y divide-cream-50/10">
-                    {recent.map((w, i) => (
-                      <li key={i} className="flex items-start justify-between gap-4 py-4">
-                        <div>
-                          <p className="font-medium">{w.who}</p>
-                          {w.message && <p className="mt-0.5 text-sm text-cream-50/75">{w.message}</p>}
-                        </div>
-                        {w.amount !== null && <span className="shrink-0 font-display text-xl text-gold-100">{formatNaira(w.amount)}</span>}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-3 text-sm text-cream-50/70">No contributions yet.</p>
-                )}
-              </>
-            ) : (
-              <p className="mt-3 text-sm text-cream-50/70">The host has chosen to keep the wall private.</p>
-            )}
           </div>
-        </div>
+        </GiftReveal>
       </div>
     </section>
   );
